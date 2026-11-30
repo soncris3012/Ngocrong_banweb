@@ -206,18 +206,28 @@ export class NroHudRenderer {
     }
   }
 
+  _isDarkTextColor(color) {
+    if (typeof color !== 'string' || !color.startsWith('#')) return false;
+    let hex = color.slice(1).trim();
+    if (hex.length === 3) hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+    if (hex.length < 6) return false;
+    const r = parseInt(hex.slice(0, 2), 16);
+    const g = parseInt(hex.slice(2, 4), 16);
+    const b = parseInt(hex.slice(4, 6), 16);
+    return (0.299 * r + 0.587 * g + 0.114 * b) < 150;
+  }
+
   drawText(ctx, text, gx, gy, opts = {}) {
     const str = String(text ?? '');
     if (!str) return;
-    const {
-      size = 13,
-      color = '#ffffff',
-      stroke = '#000000',
-      strokeWidth = 2.5,
-      align = 'left',
-      bold = true,
-      font = 'DragonBoy, sans-serif'
-    } = opts;
+    const color = opts.color ?? '#ffffff';
+    const isDark = this._isDarkTextColor(color);
+    const size = opts.size ?? 13;
+    const stroke = opts.stroke !== undefined ? opts.stroke : (isDark ? null : '#000000');
+    const strokeWidth = opts.strokeWidth !== undefined ? opts.strokeWidth : (isDark ? 0 : 2.2);
+    const align = opts.align ?? 'left';
+    const bold = opts.bold !== undefined ? opts.bold : true;
+    const font = opts.font ?? "'Signika', 'DragonBoyThuong', -apple-system, BlinkMacSystemFont, sans-serif";
 
     const cy = this.vh - gy;
 
@@ -232,8 +242,9 @@ export class NroHudRenderer {
         this._textCache.delete(key);
         this._textCache.set(key, entry);
       } else {
-        const scale = 1.5;
-        const fontSpec = `${bold ? 'bold ' : ''}${size}px ${font}`;
+        const scale = 2;
+        const weight = bold ? '600 ' : '400 ';
+        const fontSpec = `${weight}${size}px ${font}`;
         const mctx = this._measureCtx;
         mctx.font = fontSpec;
         const metrics = mctx.measureText(str);
@@ -277,7 +288,7 @@ export class NroHudRenderer {
     }
 
     ctx.save();
-    ctx.font = `${bold ? 'bold ' : ''}${size}px ${font}`;
+    ctx.font = `${bold ? '600 ' : '400 '}${size}px ${font}`;
     ctx.textAlign = align;
     ctx.textBaseline = 'alphabetic';
     if (stroke && strokeWidth > 0) {
@@ -296,9 +307,9 @@ export class NroHudRenderer {
     let line = '';
     let curY = gyTop;
     const size = opts.size || 13;
-    const font = opts.font || 'DragonBoy, sans-serif';
+    const font = opts.font || "'Signika', 'DragonBoyThuong', -apple-system, BlinkMacSystemFont, sans-serif";
     const mctx = this._measureCtx || ctx;
-    mctx.font = `${opts.bold !== false ? 'bold ' : ''}${size}px ${font}`;
+    mctx.font = `${opts.bold !== false ? '600 ' : '400 '}${size}px ${font}`;
     for (let i = 0; i < words.length; i++) {
       const testLine = line ? `${line} ${words[i]}` : words[i];
       if (mctx.measureText(testLine).width > maxWidth && line) {
@@ -1820,27 +1831,28 @@ export class NroHudRenderer {
     this.drawTex(ctx, 'hud/giaodientrong/ngoc.png', 180, 494, 16, 16);
     this.drawText(ctx, formatNroNum(p.gem), 200, 497, { size: 11, color: '#67e8f9' });
 
-    // 5 Tab nutchucnang.png
+    // 5 Tab nutchucnang.png (căn đều trong khung 355px, không bị tràn mép phải)
     const tabs = ['Nhiệm Vụ', 'Hành Trang', 'Kỹ Năng', 'Đệ Tử', 'Chức Năng'];
     for (let i = 0; i < tabs.length; i++) {
-      const tx = 10 + i * 67;
+      const tx = 12 + i * 66;
       const ty = 456;
+      const tabW = 64;
       const active = this.popupTab === i;
       this.drawTex(
         ctx,
         active ? 'hud/giaodientrong/nutchucnangclick.png' : 'hud/giaodientrong/nutchucnang.png',
         tx,
         ty,
-        65,
+        tabW,
         30
       );
-      this.drawText(ctx, tabs[i], tx + 32.5, ty + 11, {
-        size: 9.5,
+      this.drawText(ctx, tabs[i], tx + tabW / 2, ty + 11, {
+        size: 10,
         color: active ? '#14532d' : '#451a03',
         bold: true,
         align: 'center'
       });
-      this.addHit(`popup_tab_${i}`, tx, ty, 65, 30, () => {
+      this.addHit(`popup_tab_${i}`, tx, ty, tabW, 30, () => {
         this.popupTab = i;
         this.selectedBagIdx = -1;
         this.selectedEquipSlot = null;
@@ -2489,36 +2501,36 @@ export class NroHudRenderer {
       const by = 370 - row * 44;
       this.drawTex(ctx, 'hud/giaodientrong/nutchucnang.png', bx, by, 152, 38);
       this.drawText(ctx, b.label, bx + 76, by + 13, {
-        size: 10.5, color: '#451a03', bold: true, align: 'center'
+        size: 11.5, color: '#451a03', bold: true, align: 'center'
       });
       this.addHit(`func_btn_${i}`, bx, by, 152, 38, b.onClick);
     }
 
     // Khung hướng dẫn phím & thông tin phiên bản ở dưới
-    this.fillRectGdx(ctx, 18, 20, 319, 168, '#cbb396', '#78350f', 1.5);
-    this.drawText(ctx, 'THÔNG TIN BẢN QUYỀN & PHÍM TẮT', 177, 168, {
-      size: 10, color: '#78350f', bold: true, align: 'center'
+    this.fillRectGdx(ctx, 18, 20, 319, 168, '#eadbc8', '#78350f', 1.5);
+    this.drawText(ctx, 'THÔNG TIN BẢN QUYỀN & PHÍM TẮT', 177, 167, {
+      size: 11, color: '#78350f', bold: true, align: 'center'
     });
-    this.drawText(ctx, '• Máy chủ: Vũ trụ 1 (Chuẩn TeaMobi TORI)', 28, 148, {
-      size: 9.5, color: '#451a03'
+    this.drawText(ctx, '• Máy chủ: Vũ trụ 1 (Chuẩn TeaMobi TORI)', 28, 146, {
+      size: 10.5, color: '#451a03', bold: false
     });
-    this.drawText(ctx, '• Phiên bản: Dragon Boy v1.9.8 chuẩn DataNRO', 28, 130, {
-      size: 9.5, color: '#451a03'
+    this.drawText(ctx, '• Phiên bản: Dragon Boy v1.9.8 chuẩn DataNRO', 28, 128, {
+      size: 10.5, color: '#451a03', bold: false
     });
-    this.drawText(ctx, '• Phím [A, W, S, D] hoặc [Mũi tên]: Di chuyển', 28, 112, {
-      size: 9.5, color: '#1e3a1f'
+    this.drawText(ctx, '• Phím [A, W, S, D] hoặc [Mũi tên]: Di chuyển', 28, 110, {
+      size: 10.5, color: '#14532d', bold: false
     });
-    this.drawText(ctx, '• Phím [Space] hoặc [J]: Tấn công thường', 28, 94, {
-      size: 9.5, color: '#1e3a1f'
+    this.drawText(ctx, '• Phím [Space] hoặc [J]: Tấn công thường', 28, 92, {
+      size: 10.5, color: '#14532d', bold: false
     });
-    this.drawText(ctx, '• Phím số [1] .. [5]: Xuất chiêu Kỹ năng', 28, 76, {
-      size: 9.5, color: '#1e3a1f'
+    this.drawText(ctx, '• Phím số [1] .. [5]: Xuất chiêu Kỹ năng', 28, 74, {
+      size: 10.5, color: '#14532d', bold: false
     });
-    this.drawText(ctx, '• Click vào NPC / Quái: Tự động khóa mục tiêu', 28, 58, {
-      size: 9.5, color: '#1e3a1f'
+    this.drawText(ctx, '• Click vào NPC / Quái: Tự động khóa mục tiêu', 28, 56, {
+      size: 10.5, color: '#14532d', bold: false
     });
-    this.drawText(ctx, '• Chạm / Click vào người để mở menu Hành trang', 28, 40, {
-      size: 9.5, color: '#1e3a1f'
+    this.drawText(ctx, '• Chạm / Click vào người để mở menu Hành trang', 28, 38, {
+      size: 10.5, color: '#14532d', bold: false
     });
   }
 

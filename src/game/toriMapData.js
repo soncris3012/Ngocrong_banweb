@@ -21,8 +21,15 @@ export function getToriMapByName(name) {
 
 export const TILE_RULES = {"tileIndex": [[[28, 29, 30, 39], [26], [18, 24, 29, 39, 28, 29, 30], [1, 23, 28, 39, 28, 29, 30], [1, 2, 3, 4, 5, 6, 18, 31, 32, 33, 34, 39]], [[35], [26], [22, 24, 20, 14, 35], [21, 23, 15, 9, 35], [9, 10, 11, 12, 13, 14, 26, 30, 31, 32, 33, 35], [0, 1, 2, 3, 4, 5, 6, 7, 8]], [[54], [31], [29, 26, 27, 47, 40, 54], [23, 25, 39, 24, 47, 40, 54], [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 29, 23, 41, 42, 43, 45, 46, 47, 54]], [[19], [17, 19], [17, 19], [1, 2, 3, 4, 5, 6, 17, 19]], [[38], [23], [19, 20, 21, 29, 31, 38], [16, 17, 18, 28, 30, 38], [5, 6, 7, 8, 9, 10, 16, 21, 30, 31, 33, 34, 38]], [[33], [33], [33], [1, 2, 3, 4, 5, 6, 7, 13, 33]], [[33], [10, 13, 8, 15, 17, 33], [9, 12, 7, 14, 16, 33], [1, 2, 3, 4, 5, 6, 7, 8, 15, 14, 33]], [[42], [26], [43], [18], [11, 15, 28, 42, 24, 11], [4, 10, 27, 42, 25, 10], [1, 2, 3, 4, 15, 12, 16, 17, 40, 32, 34, 42]], [[21, 25], [18, 20, 26, 21, 25], [12, 19, 26, 21, 25], [9, 10, 11, 12, 18, 26]], [[28], [2, 5, 16, 28], [1, 4, 15, 28], [4, 5, 10, 11, 12, 13, 18, 28]], [[23], [23], [23], [17, 18, 23]], [[34], [6, 11, 34], [1, 10, 34], [1, 2, 3, 4, 5, 6, 7, 34]], [[2, 4], [2, 3], [1, 2, 3, 4]], [[6], [6], [1, 2, 3, 4, 5, 6]], [[6, 11], [6, 10], [6, 7, 8, 9, 10, 11, 4]], [[1, 2, 3, 7, 8], [1, 2, 3, 6, 8], [4, 5, 6, 7, 8]], [[5, 6, 8], [34], [23, 21, 26, 27, 36], [23, 21, 24, 25, 35], [28, 1, 12, 21, 22, 23, 24, 27, 35, 36]], [[16, 19, 22, 23], [14, 18, 20, 23], [1, 2, 4, 13, 14, 15, 16, 23]], [[19, 27, 28], [5, 12, 27, 19, 28, 26, 24], [1, 6, 27, 19, 28, 25, 24], [1, 2, 3, 4, 5, 17, 18, 21, 22, 25, 26, 27]], [[14, 18, 34, 37, 38], [9, 19, 36, 38, 34, 37, 18, 34, 38], [8, 10, 14, 20, 34, 37, 18, 14, 34], [1, 2, 3, 4, 5, 10, 15, 16, 19, 20, 36, 37]], [[16, 17], [15, 16, 17, 18], [10, 14, 16, 17], [1, 3, 4, 5, 6, 7, 8, 11, 14, 15, 17]], [[14, 15, 16, 17], [11, 12, 13, 17], [1, 2, 3, 4, 5, 6, 7, 11, 12, 13, 14, 15, 16, 17]], [[23], [15, 17, 19, 20], [14, 16, 18, 20], [5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 20]], [[12, 13, 14, 23], [7, 2, 11, 14, 23], [6, 1, 10, 13, 23], [15, 16, 17, 18, 2, 14, 1, 13, 23]], [[18, 19, 20, 21, 22], [7, 22, 17, 23], [4, 21, 16, 23], [4, 5, 6, 7, 23]], [[6, 7, 8], [6, 8], [6, 8], [6, 7, 4, 5]], [[13, 14, 16, 17], [11, 12, 14, 17], [1, 11, 16, 17]], [[8, 9, 10, 11], [35], [19, 7, 9, 34], [17, 4, 9, 34], [17, 18, 19, 22, 23, 25, 26, 34]], [[7, 14, 18, 19, 37], [6, 13, 18, 19, 37], [1, 2, 3, 4, 5, 6, 7, 18, 19]], [[25, 26, 27], [1, 8, 16, 27, 28], [1, 9, 25, 28], [1, 2, 3, 4, 5, 6, 7, 8]], [[1, 2, 3, 4, 31, 32, 33], [1, 2, 3, 4, 3, 9, 30, 33], [1, 2, 3, 4, 1, 7, 30, 31], [1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 13]], [[33], [26], [5, 10, 15, 20, 33], [1, 6, 11, 16, 33], [1, 2, 3, 4, 5, 33, 28, 29, 30, 31, 32, 33]]], "tileType": [[8192, 512, 8, 4, 2], [8192, 1024, 8, 4, 2, 0], [8192, 64, 8, 4, 2], [8192, 8, 4, 2], [8192, 64, 8, 4, 2], [8192, 8, 4, 2], [8192, 8, 4, 2], [8192, 32, 128, 64, 8, 4, 2], [8192, 8, 4, 2], [8192, 8, 4, 2], [8192, 8, 4, 2], [8192, 8, 4, 2], [8, 4, 2], [8, 4, 2], [8, 4, 2], [8, 4, 2], [8192, 64, 8, 4, 2], [8, 4, 2], [8192, 8, 4, 2], [8192, 8, 4, 2], [8192, 8, 4, 2], [8, 4, 2], [8192, 8, 4, 2], [8192, 8, 4, 2], [8192, 8, 4, 2], [8192, 8, 4, 2], [8, 4, 2], [8192, 64, 8, 4, 2], [8, 4, 2], [8192, 8, 4, 2], [8192, 8, 4, 2], [8192, 1048576, 8, 4, 2]]};
 
+const T_TOP = 2;
+const T_LEFT = 4;
+const T_RIGHT = 8;
+const T_WATER = 32 | 64 | 128;
+const T_BRIDGE = 1024;
+const T_SOLID = 8192;
+
 export function initToriMapCollision(toriMap) {
-  if (!toriMap || (toriMap._types && toriMap._groundTops)) return;
+  if (!toriMap || (toriMap._types && toriMap._groundTops && toriMap._solid)) return;
   const num = (toriMap.tileID || toriMap.tileId || 1) - 1;
   const tmw = toriMap.tmw;
   const tmh = toriMap.tmh;
@@ -33,6 +40,7 @@ export function initToriMapCollision(toriMap) {
   const iRules = TILE_RULES.tileIndex[num];
   const total = tmw * tmh;
   const types = new Uint16Array(total);
+  const solid = new Uint8Array(total);
 
   for (let i = 0; i < total; i++) {
     const val = tiles[i];
@@ -44,24 +52,49 @@ export function initToriMapCollision(toriMap) {
   }
 
   const mapH = tmh * 24;
-  const T_TOP = 2;
   const groundTops = new Int16Array(tmw);
-  for (let tx = 0; tx < tmw; tx++) {
+  groundTops.fill(-500);
+
+  // Chỉ quét vùng bên trong bản đồ (1..tmw-2, 1..tmh-2), bỏ qua hàng/cột biên chứa sentinel!
+  for (let tx = 1; tx < tmw - 1; tx++) {
     let top = -500;
-    // Bắt đầu quét từ ty = 1 để bỏ qua hàng trần trời (ty = 0) và viền tường bao quanh
-    for (let ty = 1; ty < tmh; ty++) {
-      const tileVal = tiles[ty * tmw + tx];
-      if (tileVal === 39 && (tx === 0 || tx === tmw - 1 || ty === 0)) continue;
-      if ((types[ty * tmw + tx] & T_TOP) === T_TOP) {
-        top = mapH - ty * 24;
-        break;
+    let inMountain = false;
+    for (let ty = 1; ty < tmh - 1; ty++) {
+      const idx = ty * tmw + tx;
+      const val = tiles[idx];
+      const t = types[idx];
+      if (val === 0) {
+        inMountain = false;
+        continue;
+      }
+      const isBridge = (t & T_BRIDGE) === T_BRIDGE;
+      const isTop = (t & T_TOP) === T_TOP;
+      const isWallEdge = (t & (T_LEFT | T_RIGHT | T_SOLID)) !== 0;
+      const isWater = (t & T_WATER) !== 0;
+
+      if (isTop) {
+        if (top <= -200) top = mapH - ty * 24;
+        const belowIdx = ty + 1 < tmh - 1 ? (ty + 1) * tmw + tx : -1;
+        if (!isBridge && belowIdx >= 0 && tiles[belowIdx] > 0 && (types[belowIdx] & T_BRIDGE) === 0 && (types[belowIdx] & T_WATER) === 0) {
+          inMountain = true;
+        } else {
+          inMountain = false;
+        }
+      } else if (!isWater && (inMountain || isWallEdge)) {
+        solid[idx] = 1;
+        if (isWallEdge) inMountain = true;
       }
     }
     groundTops[tx] = top;
   }
+  if (tmw > 2) {
+    groundTops[0] = groundTops[1];
+    groundTops[tmw - 1] = groundTops[tmw - 2];
+  }
 
   toriMap._types = types;
   toriMap._groundTops = groundTops;
+  toriMap._solid = solid;
 }
 
 export function getToriTouchY(toriMap, wx, curWy = null) {
@@ -72,19 +105,13 @@ export function getToriTouchY(toriMap, wx, curWy = null) {
   const tmw = toriMap.tmw;
   const tmh = toriMap.tmh;
   const mapH = tmh * 24;
-  const tx = Math.max(0, Math.min(tmw - 1, Math.floor(wx / 24)));
-  if (tx === 0 || tx === tmw - 1) return null;
-
+  const tx = Math.max(1, Math.min(tmw - 2, Math.floor(wx / 24)));
   const types = toriMap._types;
-  const tiles = toriMap.tiles || toriMap.maps;
-  const T_TOP = 2;
 
-  // Nếu có toạ độ curWy hiện tại: tìm mặt đất đầu tiên ở dưới chân nhân vật (chuẩn touchY TeaMobi MapTemplate.java dòng 141-149)
+  // Tìm mặt đất đầu tiên ở ngay dưới chân hoặc trong tầm bước bậc <= 24px (bỏ qua hàng biên đáy tmh-1)
   if (typeof curWy === 'number' && curWy > -200) {
-    const startTy = Math.max(1, Math.min(tmh - 1, Math.floor((mapH - (curWy + 18)) / 24)));
-    for (let ty = startTy; ty < tmh; ty++) {
-      const tileVal = tiles[ty * tmw + tx];
-      if (tileVal === 39) continue;
+    const startTy = Math.max(1, Math.min(tmh - 2, Math.floor((mapH - (curWy + 24)) / 24)));
+    for (let ty = startTy; ty < tmh - 1; ty++) {
       if ((types[ty * tmw + tx] & T_TOP) === T_TOP) {
         return mapH - ty * 24;
       }
@@ -94,4 +121,66 @@ export function getToriTouchY(toriMap, wx, curWy = null) {
 
   const highest = toriMap._groundTops[tx];
   return highest > -200 ? highest : null;
+}
+
+export function isToriWallBlocked(toriMap, nextX, curWy, dir = 1, halfW = 8) {
+  if (!toriMap || !toriMap.tmw || !toriMap.tmh || !(toriMap.tiles || toriMap.maps)) return false;
+  if (!toriMap._solid) initToriMapCollision(toriMap);
+  const { tmw, tmh, _solid: solid, _types: types, tiles } = toriMap;
+  if (!solid) return false;
+
+  const mapH = tmh * 24;
+  const edgeX = nextX + (dir >= 0 ? halfW : -halfW);
+  const tx = Math.max(1, Math.min(tmw - 2, Math.floor(edgeX / 24)));
+  const minTy = Math.max(1, Math.floor((mapH - (curWy + 36)) / 24));
+  const maxTy = Math.min(tmh - 2, Math.floor((mapH - (curWy + 8)) / 24));
+
+  for (let ty = minTy; ty <= maxTy; ty++) {
+    const idx = ty * tmw + tx;
+    if (solid[idx] === 1) return true;
+    if ((types[idx] & T_TOP) === T_TOP) {
+      const cellTop = mapH - ty * 24;
+      // Vách đất liền khối cao hơn chân > 25px (không chặn cầu mỏng 1 ô để nhảy xuyên lên được)
+      if (cellTop > curWy + 25 && ty + 1 < tmh - 1) {
+        const bIdx = (ty + 1) * tmw + tx;
+        if (solid[bIdx] === 1 || ((types[bIdx] & (T_LEFT | T_RIGHT | T_SOLID)) !== 0 && tiles[bIdx] > 0)) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+export function findToriCliffTopAbove(toriMap, x, curWy) {
+  if (!toriMap || !toriMap.tmw || !toriMap.tmh) return null;
+  if (!toriMap._solid) initToriMapCollision(toriMap);
+  const { tmw, tmh, _types: types } = toriMap;
+  const mapH = tmh * 24;
+  const tx = Math.max(1, Math.min(tmw - 2, Math.floor(x / 24)));
+  const startTy = Math.max(1, Math.min(tmh - 2, Math.floor((mapH - (curWy + 12)) / 24)));
+  for (let ty = startTy; ty >= 1; ty--) {
+    const idx = ty * tmw + tx;
+    if ((types[idx] & T_TOP) === T_TOP) {
+      const wy = mapH - ty * 24;
+      if (wy > curWy) return wy;
+    }
+  }
+  return null;
+}
+
+export function resolveUnstuckToriY(toriMap, x, curWy) {
+  if (!toriMap || !toriMap.tmw || !toriMap.tmh) return curWy;
+  if (!toriMap._solid) initToriMapCollision(toriMap);
+  const { tmw, tmh, _solid: solid, _types: types } = toriMap;
+  const mapH = tmh * 24;
+  const tx = Math.max(1, Math.min(tmw - 2, Math.floor(x / 24)));
+  const footTy = Math.max(1, Math.min(tmh - 2, Math.floor((mapH - (curWy + 10)) / 24)));
+  if (solid[footTy * tmw + tx] !== 1) return curWy;
+  for (let ty = footTy; ty >= 1; ty--) {
+    if ((types[ty * tmw + tx] & T_TOP) === T_TOP) {
+      return mapH - ty * 24;
+    }
+  }
+  return curWy;
 }

@@ -32,7 +32,10 @@ import {
   TORI_MAPS,
   getToriMap,
   getToriMapByName,
-  getToriTouchY
+  getToriTouchY,
+  isToriWallBlocked,
+  findToriCliffTopAbove,
+  resolveUnstuckToriY
 } from './toriMapData';
 
 // Offset chính xác từ CaiTrangOffset.java cho các bộ Cải Trang & BOSS
@@ -825,10 +828,13 @@ export class GameEngine {
     this.player.mapId = targetMapId;
     const rawSpawnX = spawnX ?? mapCfg.defaultSpawn?.x ?? Math.round(mapCfg.width * 0.5);
     this.player.x = Math.max(40, Math.min(mapCfg.width - 40, rawSpawnX));
-    const gTop = this.getGroundTopAt(this.player.x, mapCfg);
+    const gTopCue = typeof spawnY === 'number'
+      ? this.getGroundTopAt(this.player.x, mapCfg, spawnY + 12)
+      : -500;
+    const gTop = gTopCue > 24 ? gTopCue : this.getGroundTopAt(this.player.x, mapCfg, null);
     this.player.y = (typeof spawnY === 'number' && spawnY > gTop + 40)
       ? Math.min(mapCfg.height - 95, spawnY)
-      : gTop;
+      : (gTop > 24 ? gTop : (mapCfg.defaultSpawn?.y || 144));
     this.player.vx = 0;
     this.player.vy = 0;
     this.player.isFlying = false;
@@ -900,17 +906,23 @@ export class GameEngine {
     }
 
     this.npcs = (mapCfg.npcs || []).map((n) => {
-      const gTop = this.getGroundTopAt(n.x, mapCfg);
+      const cueY = typeof n.y === 'number' ? n.y + 12 : null;
+      const gTopCue = this.getGroundTopAt(n.x, mapCfg, cueY);
+      const gTop = gTopCue > 24 ? gTopCue : this.getGroundTopAt(n.x, mapCfg, null);
       return {
         ...n,
         targetKind: 'npc',
-        y: gTop > 0 ? gTop : (n.y || 144)
+        y: gTop > 24 ? gTop : (n.y || mapCfg.defaultSpawn?.y || 144)
       };
     });
 
     this.monsters = (mapCfg.monsters || []).map((m, idx) => {
       const tpl = MONSTER_TEMPLATES[m.template];
-      const groundY = this.getGroundTopAt(m.x, mapCfg);
+      const cueY = typeof m.y === 'number' ? m.y + 12 : null;
+      const rawGround = this.getGroundTopAt(m.x, mapCfg, cueY);
+      const groundY = rawGround > 24
+        ? rawGround
+        : (this.getGroundTopAt(m.x, mapCfg, null) > 24 ? this.getGroundTopAt(m.x, mapCfg, null) : (mapCfg.defaultSpawn?.y || 144));
       return {
         uid: `mob_${mapId}_${idx}`,
         targetKind: 'monster',
@@ -960,6 +972,9 @@ export class GameEngine {
       const tileGround = getToriTouchY(toriMap, wx, curWy);
       if (typeof tileGround === 'number' && tileGround > 0) {
         return tileGround;
+      }
+      if (toriMap._groundTops) {
+        return -500;
       }
     }
 
@@ -1587,13 +1602,18 @@ export class GameEngine {
       p.vy = Math.max(-920, p.vy - 1380 * dt);
     }
 
-    // Sub-step va chạm vách đá ngang & mặt đất bậc thang chuẩn HitboxDat.java!
+    // Sub-step va chạm vách đá ngang, trần hang & mặt đất bậc thang chuẩn TeaMobi!
+    const toriMap = this._resolveToriMap(mapCfg);
     const nextX = p.x + p.vx * dt;
+    const moveDir = p.vx >= 0 ? 1 : -1;
+    const wallBlocked = toriMap && Math.abs(p.vx) > 0.1
+      ? isToriWallBlocked(toriMap, nextX, p.y, moveDir, 8)
+      : false;
     const groundAtNextX = this.getGroundTopAt(nextX, mapCfg, p.y);
-    if (groundAtNextX > p.y + 20) {
-      // Đụng vách đá cao hơn chân (vd bậc vách đá x=1728 ở Đồi Hoa Cúc): chặn đi xuyên đá; nếu đang click-to-move thì tự nhảy vượt bậc!
-      if (p.moveTargetX !== null && p.onGround) {
-        p.vy = 560;
+    if (wallBlocked || (!p.isFlying && groundAtNextX > p.y + 25)) {
+      const cliffTop = toriMap ? findToriCliffTopAbove(toriMap, nextX, p.y) : groundAtNextX;
+      if (p.moveTargetX !== null && p.onGround && cliffTop && cliffTop - p.y <= 150) {
+        p.vy = Math.min(760, Math.max(540, Math.round(Math.sqrt(2 * 1380 * (cliffTop - p.y + 42)))));
         p.onGround = false;
         sound.playJump();
       } else {
@@ -1606,8 +1626,18 @@ export class GameEngine {
     const prevY = p.y;
     p.y += p.vy * dt;
 
+    // Chặn đụng trần đá đặc khi nhảy/bay lên trong hang động
+    if (p.vy > 0 && toriMap && toriMap._solid) {
+      const txHead = Math.max(1, Math.min(toriMap.tmw - 2, Math.floor(p.x / 24)));
+      const headTy = Math.floor((toriMap.height - (p.y + 40)) / 24);
+      if (headTy >= 1 && headTy < toriMap.tmh - 1 && toriMap._solid[headTy * toriMap.tmw + txHead] === 1) {
+        p.y = prevY;
+        p.vy = 0;
+      }
+    }
+
     const curGroundY = this.getGroundTopAt(p.x, mapCfg, p.y);
-    if (curGroundY > -200 && p.vy <= 0 && prevY >= curGroundY - 32 && p.y <= curGroundY) {
+    if (curGroundY > -200 && p.vy <= 0 && prevY >= curGroundY - 26 && p.y <= curGroundY) {
       p.y = curGroundY;
       p.vy = 0;
       p.onGround = true;
@@ -1617,6 +1647,16 @@ export class GameEngine {
     } else if (p.onGround && (curGroundY < p.y - 4 || curGroundY <= -200)) {
       // Bước hụt khỏi gờ vách đá / mép Đài Tháp Karin -> rơi tự do theo trọng lực!
       p.onGround = false;
+    }
+
+    // Chống kẹt trong khối đất đặc (nếu lỡ rớt nhanh hoặc đứng sát gờ đá)
+    if (toriMap && !p.isFlying) {
+      const fixedY = resolveUnstuckToriY(toriMap, p.x, p.y);
+      if (fixedY > p.y) {
+        p.y = fixedY;
+        p.vy = 0;
+        p.onGround = true;
+      }
     }
 
     // Tiếng bước chân chạy trên mặt đất chuẩn DragonBoy (sound/1.wav)
@@ -1639,8 +1679,9 @@ export class GameEngine {
       return;
     }
     // Khỏi lọt đáy ở các bản đồ mặt đất thường
-    if (mapCfg.key !== 'thap_karin' && mapCfg.key !== 'than_dien' && mapCfg.key !== 'phong_tap_thoi_gian' && p.y < 80) {
-      const safeTop = Math.max(127, curGroundY);
+    if (mapCfg.key !== 'thap_karin' && mapCfg.key !== 'than_dien' && mapCfg.key !== 'phong_tap_thoi_gian' && p.y < 40) {
+      const topGround = this.getGroundTopAt(p.x, mapCfg, null);
+      const safeTop = topGround > 24 ? topGround : (curGroundY > 24 ? curGroundY : (mapCfg.defaultSpawn?.y || 144));
       p.y = safeTop;
       p.vy = 0;
       p.onGround = true;
@@ -1684,7 +1725,8 @@ export class GameEngine {
     if (p.equipped.pet) {
       const targetPetX = p.x - p.dir * 42;
       this.petFollower.x += (targetPetX - this.petFollower.x) * Math.min(1, dt * 6);
-      this.petFollower.y = this.getGroundTopAt(this.petFollower.x, mapCfg, this.petFollower.y);
+      const petG = this.getGroundTopAt(this.petFollower.x, mapCfg, this.petFollower.y);
+      this.petFollower.y = petG > 24 ? petG : p.y;
       this.petFollower.dir = p.dir;
     }
 
@@ -1726,8 +1768,22 @@ export class GameEngine {
           d.x += Math.sign(followX - d.x) * 190 * dt;
         }
       }
-      d.y = this.getGroundTopAt(d.x, mapCfg, d.y);
+      const detuG = this.getGroundTopAt(d.x, mapCfg, d.y);
+      if (detuG > 24) {
+        d.y = toriMap ? resolveUnstuckToriY(toriMap, d.x, detuG) : detuG;
+      } else {
+        d.y = p.y;
+      }
     }
+
+    const canMobStepTo = (m, candX) => {
+      if (candX < 28 || candX > mapCfg.width - 28) return false;
+      const baseY = m.flyOffset ? (m.baseGroundY || (m.y - m.flyOffset)) : m.y;
+      if (!m.flyOffset && toriMap && isToriWallBlocked(toriMap, candX, baseY, m.dir, 8)) return false;
+      const nextG = this.getGroundTopAt(candX, mapCfg, baseY);
+      if (nextG <= 24 || Math.abs(nextG - baseY) > 48) return false;
+      return true;
+    };
 
     // Cập nhật Quái vật & Boss
     for (let i = 0; i < this.monsters.length; i++) {
@@ -1757,6 +1813,10 @@ export class GameEngine {
           m.dead = false;
           m.hp = m.maxHp;
           m.x = m.spawnX;
+          const spG = this.getGroundTopAt(m.spawnX, mapCfg, null);
+          const safeSpG = spG > 24 ? spG : (mapCfg.defaultSpawn?.y || 144);
+          m.baseGroundY = safeSpG;
+          m.y = safeSpG + (m.flyOffset || 0);
           m.stunTimer = 0;
         }
         continue;
@@ -1779,10 +1839,13 @@ export class GameEngine {
       if (m.speed <= 0) {
         // Mộc nhân đứng yên chịu đòn chuẩn game gốc!
       } else if (distToPlayer < maxChaseR && m.hp < m.maxHp) {
-        // Đuổi đánh người chơi khi bị khiêu khích
+        // Đuổi đánh người chơi khi bị khiêu khích (dừng ở mép vách đá/vực, không rơi xuyên đất!)
         m.dir = p.x >= m.x ? 1 : -1;
         if (Math.abs(p.x - m.x) > 48) {
-          m.x += m.dir * m.speed * 1.25 * dt;
+          const candX = m.x + m.dir * m.speed * 1.25 * dt;
+          if (canMobStepTo(m, candX)) {
+            m.x = candX;
+          }
         } else {
           m.atkCooldown -= dt;
           if (m.atkCooldown <= 0) {
@@ -1802,19 +1865,29 @@ export class GameEngine {
           }
         }
       } else {
-        // Tuần tra tự nhiên trong vùng minX..maxX
-        m.x += m.dir * m.speed * 0.65 * dt;
-        if (m.x <= m.minX) {
+        // Tuần tra tự nhiên trong vùng minX..maxX và quay đầu nếu gặp vách đá / mép vực
+        const candX = m.x + m.dir * m.speed * 0.65 * dt;
+        if (candX <= m.minX) {
           m.x = m.minX;
           m.dir = 1;
-        } else if (m.x >= m.maxX) {
+        } else if (candX >= m.maxX) {
           m.x = m.maxX;
           m.dir = -1;
+        } else if (!canMobStepTo(m, candX)) {
+          m.dir = -m.dir;
+        } else {
+          m.x = candX;
         }
       }
 
-      const mobGround = this.getGroundTopAt(m.x, mapCfg, m.y);
-      m.y = mobGround + (m.flyOffset ? m.flyOffset + Math.sin(this.animClock * 4 + i) * 6 : 0);
+      const curBaseY = m.flyOffset ? (m.baseGroundY || (m.y - m.flyOffset)) : m.y;
+      const mobGround = this.getGroundTopAt(m.x, mapCfg, curBaseY);
+      if (mobGround > 24 && Math.abs(mobGround - curBaseY) <= 72) {
+        m.baseGroundY = mobGround;
+        m.y = mobGround + (m.flyOffset ? m.flyOffset + Math.sin(this.animClock * 4 + i) * 6 : 0);
+      } else if (m.flyOffset && m.baseGroundY) {
+        m.y = m.baseGroundY + m.flyOffset + Math.sin(this.animClock * 4 + i) * 6;
+      }
     }
 
     // Nhặt vật phẩm rơi trên đất tự động khi lại gần
