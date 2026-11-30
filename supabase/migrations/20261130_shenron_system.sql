@@ -520,6 +520,19 @@ GRANT EXECUTE ON FUNCTION public.summon_namek_dragon(TEXT, INT, INT) TO anon, au
 REVOKE ALL ON FUNCTION public.wish_namek_dragon(TEXT, TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.wish_namek_dragon(TEXT, TEXT) TO anon, authenticated;
 
--- 10. KÍCH HOẠT REALTIME CHO BẢNG RỒNG THẦN & NGỌC NAMEK
-ALTER PUBLICATION supabase_realtime ADD TABLE public.dragon_global_state;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.namek_dragon_balls;
+-- 10. KÍCH HOẠT REALTIME CHO BẢNG RỒNG THẦN & NGỌC NAMEK (IDEMPOTENT)
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime') THEN
+        CREATE PUBLICATION supabase_realtime FOR TABLE public.dragon_global_state, public.namek_dragon_balls;
+    ELSE
+        BEGIN
+            ALTER PUBLICATION supabase_realtime ADD TABLE public.dragon_global_state;
+        EXCEPTION WHEN duplicate_object THEN NULL;
+        END;
+        BEGIN
+            ALTER PUBLICATION supabase_realtime ADD TABLE public.namek_dragon_balls;
+        EXCEPTION WHEN duplicate_object THEN NULL;
+        END;
+    END IF;
+END $$;
