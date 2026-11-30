@@ -244,7 +244,6 @@ export function App() {
   };
 
   const tryLockLandscape = () => {
-    requestFullscreenSafe();
     try {
       window.screen?.orientation?.lock?.('landscape')?.catch?.(() => {});
     } catch {
@@ -275,8 +274,8 @@ export function App() {
   const handleLoginSuccess = (user) => {
     if (user.vipPreset) {
       loadCharacterData(user.vipPreset.name).then((existing) => {
-        // Nếu đã chơi & có save đầy đủ của chính nhân vật VIP trên máy này thì giữ tiến trình mới nhất, ngược lại nạp nguyên bộ VIP Preset
-        const hasFullExisting = existing && existing.isVipAccount && existing.equipped && Array.isArray(existing.bag) && existing.bag.length > 0;
+        // Nếu đã có save cùng vipRevision mới nhất (có sẵn bộ 7 Ngọc Rồng trong Hành Trang) thì giữ tiến trình; ngược lại nạp lại bản VIP chuẩn mới nhất!
+        const hasFullExisting = existing && existing.isVipAccount && existing.vipRevision === user.vipPreset.vipRevision && existing.equipped && Array.isArray(existing.bag) && existing.bag.length > 0;
         const vipChar = hasFullExisting ? existing : { ...user.vipPreset };
         setSavedCharacter(vipChar);
         setPlayerState(vipChar);
@@ -315,13 +314,15 @@ export function App() {
 
   return (
     <div
-      onClick={requestFullscreenSafe}
       className="fixed inset-0 overflow-hidden bg-black select-none touch-none"
     >
       {/* NÚT BẬT/TẮT TOÀN MÀN HÌNH NỔI DƯỚI CỤM CHAT PHẢI (KHÔNG CHE TÊN MAP / Ô CHAT) */}
       <button
         type="button"
-        onClick={toggleFullscreen}
+        onClick={(e) => {
+          e.currentTarget.blur();
+          toggleFullscreen(e);
+        }}
         className="fixed top-[14%] right-2.5 z-50 px-2 py-0.5 rounded bg-black/55 hover:bg-black/85 border border-yellow-500/45 text-[#fde047] font-dragon text-[10px] font-bold tracking-wide backdrop-blur-sm transition-transform active:scale-95 shadow-md flex items-center gap-1 opacity-85 hover:opacity-100"
       >
         <span>⛶</span>
@@ -421,7 +422,8 @@ export function App() {
           <>
             <canvas
               ref={canvasRef}
-              className="absolute inset-0 block w-full h-full cursor-pointer z-10 touch-none"
+              tabIndex={0}
+              className="absolute inset-0 block w-full h-full cursor-pointer z-10 touch-none outline-none"
             />
 
             {/* Cầu nối bàn phím ẩn khi mở khungchat.png để gõ Tiếng Việt & Giftcode trên cả PC lẫn Mobile */}

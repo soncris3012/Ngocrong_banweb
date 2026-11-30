@@ -20,6 +20,14 @@ import {
   formatNroNum
 } from './nroData';
 import { getServerConfig } from './dataNroArchive';
+import { EARTH_SHENRON_ALLOWED_MAP_IDS, NAMEK_SUMMON_MAP_ID } from './shenronData';
+import {
+  fetchDragonSnapshot,
+  fetchNamekBalls,
+  requestPickupNamekBall,
+  requestDropNamekBalls,
+  subscribeShenronRealtime
+} from '../services/shenronService';
 import {
   NroHudRenderer,
   JOYSTICK_CX,
@@ -76,6 +84,51 @@ const CAITRANG_EXACT_OFFSETS = {
     BAY: { thanX: -26, thanY: 20, dauX: -28, dauY: -29.5, chanX: 0, chanY: 0 }
   }
 };
+
+// Ánh xạ các thư mục Cải Trang dùng ID khung số thuần TeaMobi (không có daudung/thandung)
+const NUMERIC_CAITRANG_PARTS = {
+  goku_ssj_god: { standHead: '11062.png', runHead: '11063.png', avt: '11062.png', suit: 'set_huy_diet' },
+  bong_tai_1_namek: { standHead: '5306.png', runHead: '5307.png', avt: '5306.png', planetFallback: 2, suit: 'set_huy_diet' },
+  bong_tai_2_namek: { standHead: '8026.png', runHead: '8027.png', avt: '8026.png', planetFallback: 2, suit: 'set_huy_diet' },
+  bong_tai_3_namek: { standHead: '18026.png', runHead: '18027.png', avt: '18026.png', planetFallback: 2, suit: 'set_huy_diet' },
+  hop_the_thuong_namek: { standHead: '3901.png', runHead: '3902.png', avt: '3901.png', planetFallback: 2, suit: 'set_huy_diet' },
+  hop_the_thuong_xayda: { standHead: '5834.png', runHead: '5835.png', avt: '5834.png', planetFallback: 1, suit: 'set_huy_diet' }
+};
+
+function resolveCaitrangVisual(caitrangKey, eqItem = null) {
+  if (caitrangKey) {
+    return { mode: 'modular', key: caitrangKey };
+  }
+  const itemDef = eqItem ? ITEM_CATALOG[eqItem.id] : null;
+  if (!itemDef) return null;
+  if (itemDef.caitrangKey) {
+    return { mode: 'modular', key: itemDef.caitrangKey };
+  }
+  if (itemDef.bossTexKey) {
+    return { mode: 'boss', key: itemDef.bossTexKey, tintGold: String(eqItem.id) === '629' };
+  }
+  const n = String(itemDef.name || '').toLowerCase();
+  if (n.includes('rosé') || n.includes('rose')) return { mode: 'modular', key: 'goku_black_rose' };
+  if (n.includes('black')) return { mode: 'modular', key: 'goku_black' };
+  if (n.includes('broly')) return { mode: 'modular', key: 'broly_lssj' };
+  if (n.includes('gohan')) return { mode: 'modular', key: 'gohan_beast' };
+  if (n.includes('fide')) return { mode: 'boss', key: 'fide_3', tintGold: n.includes('vàng') };
+  if (n.includes('mabư') || n.includes('ma bư') || n.includes('bư')) return { mode: 'boss', key: 'mabu' };
+  if (n.includes('cooler')) return { mode: 'boss', key: 'cooler_2' };
+  if (n.includes('xên') || n.includes('bọ hung')) return { mode: 'boss', key: 'xen_ht' };
+  if (n.includes('siêu thần') || n.includes('thần goku')) return { mode: 'modular', key: 'goku_ssj_god' };
+  if (n.includes('cađíc') || n.includes('ca díc') || n.includes('vegeta')) return { mode: 'modular', key: 'hop_the_thuong_xayda' };
+  if (n.includes('pô cô lô') || n.includes('pôcôlô') || n.includes('piccolo')) return { mode: 'modular', key: 'hop_the_thuong_namek' };
+  if (n.includes('karin')) return { mode: 'npc', tex: 'nhanvat/npc/than_meo_karin.png' };
+  if (n.includes('tàu pảy pảy')) return { mode: 'boss', key: 'tau_pay_pay' };
+  if (n.includes('kuku')) return { mode: 'boss', key: 'kuku' };
+  if (n.includes('rambo')) return { mode: 'boss', key: 'rambo' };
+  if (n.includes('khỉ')) return { mode: 'modular', key: 'khi_7' };
+  if (itemDef.icon !== undefined && itemDef.icon !== null) {
+    return { mode: 'icon_head', iconPath: itemDef.icon };
+  }
+  return null;
+}
 
 export class GameEngine {
   constructor(canvas, initialPlayer = {}, callbacks = {}) {
@@ -245,8 +298,13 @@ export class GameEngine {
       ? { phase: 'landing', x: startX, y: startY + 340, targetY: startY, timer: 0 }
       : null;
 
-    // Bàn phím
+    // Bàn phím & Đồng bộ Rồng Thần toàn server
     this.keys = {};
+    this.dragonSyncState = { earth: null, namek: null };
+    this.namekBalls = [];
+    this._pickingNamekStars = new Set();
+    this._dragonPollTimer = 0;
+    this._unsubShenron = null;
 
     // HUD chuẩn LibGDX
     this.hud = new NroHudRenderer(this);
@@ -256,6 +314,8 @@ export class GameEngine {
       this.player.hp = this.player.maxHp;
       this.player.ki = this.player.maxKi;
     }
+    if (this.player.equipped?.caitrang) this._preloadItemVisualAssets(this.player.equipped.caitrang.id);
+    if (this.player.equipped?.pet) this._preloadItemVisualAssets(this.player.equipped.pet.id);
     this.worldZoom = this.getWorldZoom(MAPS_CONFIG[this.currentMapId]);
     this.loadMapEntities(this.currentMapId, true);
     this.updateCamera(1);
@@ -271,25 +331,46 @@ export class GameEngine {
     let bonusAtk = 0;
     let bonusDef = 0;
     let bonusCrit = 0;
+    let pctHp = 0;
+    let pctKi = 0;
+    let pctAtk = 0;
+    let pctDef = 0;
+    let pctTnsm = 0;
+    let pctSpeed = 0;
 
     Object.values(p.equipped || {}).forEach((eq) => {
       if (!eq || !ITEM_CATALOG[eq.id]) return;
       const def = ITEM_CATALOG[eq.id];
-      const starMult = 1 + (eq.stars || 0) * 0.08;
+      const stars = eq.stars || 0;
+      const starMult = 1 + stars * 0.08;
       if (def.stats) {
-        bonusHp += Math.round((def.stats.maxHp || 0) * starMult);
-        bonusKi += Math.round((def.stats.maxKi || 0) * starMult);
-        bonusAtk += Math.round((def.stats.attack || 0) * starMult);
-        bonusDef += Math.round((def.stats.defense || 0) * starMult);
+        bonusHp += Math.round((def.stats.maxHp || def.stats.hp || 0) * starMult);
+        bonusKi += Math.round((def.stats.maxKi || def.stats.ki || 0) * starMult);
+        bonusAtk += Math.round((def.stats.attack || def.stats.atk || 0) * starMult);
+        bonusDef += Math.round((def.stats.defense || def.stats.def || 0) * starMult);
         bonusCrit += def.stats.crit || 0;
+        pctHp += def.stats.hpPct || 0;
+        pctKi += def.stats.kiPct || 0;
+        pctAtk += def.stats.atkPct || 0;
+        pctDef += def.stats.defPct || 0;
+        pctTnsm += def.stats.tnsmPct || 0;
+        pctSpeed += def.stats.speedPct || 0;
+      }
+      if (Array.isArray(eq.socketStats)) {
+        eq.socketStats.forEach((st) => {
+          if (!st) return;
+          pctHp += st.hpPct || 0;
+          pctKi += st.kiPct || 0;
+          pctAtk += st.atkPct || 0;
+        });
       }
     });
 
-    let totalHp = p.baseMaxHp + bonusHp;
-    let totalKi = p.baseMaxKi + bonusKi;
-    let totalAtk = p.baseAttack + bonusAtk;
-    let totalDef = p.baseDefense + bonusDef;
-    let totalCrit = Math.min(85, p.baseCrit + bonusCrit);
+    let totalHp = Math.round((p.baseMaxHp + bonusHp) * (1 + pctHp / 100));
+    let totalKi = Math.round((p.baseMaxKi + bonusKi) * (1 + pctKi / 100));
+    let totalAtk = Math.round((p.baseAttack + bonusAtk) * (1 + pctAtk / 100));
+    let totalDef = Math.round((p.baseDefense + bonusDef) * (1 + pctDef / 100));
+    let totalCrit = Math.min(95, p.baseCrit + bonusCrit);
 
     if (p.buffs.hp > 0) totalHp = Math.round(totalHp * 1.5);
     if (p.buffs.ki > 0) totalKi = Math.round(totalKi * 1.5);
@@ -307,11 +388,13 @@ export class GameEngine {
       totalAtk = Math.round((totalAtk + p.detu.attack * 0.5) * fMult);
     }
 
-    p.maxHp = totalHp;
-    p.maxKi = totalKi;
-    p.attack = totalAtk;
-    p.defense = totalDef;
+    p.maxHp = Math.max(100, totalHp);
+    p.maxKi = Math.max(100, totalKi);
+    p.attack = Math.max(10, totalAtk);
+    p.defense = Math.max(0, totalDef);
     p.crit = totalCrit;
+    p.tnsmPct = pctTnsm;
+    p.speedPct = pctSpeed;
     p.hp = Math.min(p.hp, p.maxHp);
     p.ki = Math.min(p.ki, p.maxKi);
   }
@@ -345,6 +428,35 @@ export class GameEngine {
     return true;
   }
 
+  _preloadItemVisualAssets(itemId) {
+    const eqItem = { id: itemId };
+    const vis = resolveCaitrangVisual(null, eqItem);
+    const paths = [];
+    if (vis?.mode === 'modular') {
+      const numParts = NUMERIC_CAITRANG_PARTS[vis.key];
+      const base = `nhanvat/caitrang/${vis.key}/`;
+      if (numParts) {
+        paths.push(`${base}${numParts.standHead}`, `${base}${numParts.runHead}`, `${base}${numParts.avt}`);
+      } else {
+        paths.push(`${base}avt.png`, `${base}daudung.png`, `${base}dauchay.png`, `${base}thandung.png`, `${base}chandung.png`, `${base}thannhay.png`, `${base}channhay.png`, `${base}thanroi.png`, `${base}chanroi.png`, `${base}chanbay.png`);
+        for (let k = 1; k <= 5; k++) paths.push(`${base}thanchay (${k}).png`, `${base}chanchay (${k}).png`);
+      }
+    } else if (vis?.mode === 'boss') {
+      paths.push(`nhanvat/quai/boss/${vis.key}/f0.png`, `nhanvat/quai/boss/${vis.key}/f1.png`, `nhanvat/quai/boss/${vis.key}/f2.png`);
+    } else if (vis?.mode === 'npc' && vis.tex) {
+      paths.push(vis.tex);
+    } else if (vis?.mode === 'icon_head' && vis.iconPath) {
+      paths.push(vis.iconPath);
+    }
+    const def = ITEM_CATALOG[itemId];
+    if (def?.petKey && Array.isArray(def.frames)) {
+      def.frames.forEach((f) => paths.push(`vatpham/vatphamgame/pet/${def.petKey}/${f}.png`));
+    }
+    if (paths.length > 0) {
+      assets.preloadBatch(paths).catch(() => {});
+    }
+  }
+
   useOrEquipBagItem(bagIdx) {
     const p = this.player;
     const item = p.bag[bagIdx];
@@ -356,8 +468,16 @@ export class GameEngine {
     if (equippableSlots.includes(def.slot)) {
       const prev = p.equipped[def.slot];
       p.equipped[def.slot] = item;
-      p.bag.splice(bagIdx, 1);
-      if (prev) p.bag.push(prev);
+      if (prev) {
+        p.bag[bagIdx] = prev;
+      } else {
+        p.bag.splice(bagIdx, 1);
+      }
+      this._preloadItemVisualAssets(item.id);
+      if (def.slot === 'caitrang' && p.tempTransformKey) {
+        p.tempTransformKey = null;
+        p.tempTransformTimer = 0;
+      }
       this.recalcStats();
       sound.playHeal();
       this.hud.pushBanner(`Đã trang bị [${def.name}]!`, '#86efac');
@@ -366,13 +486,31 @@ export class GameEngine {
 
     if (def.slot === 'consumable') {
       if (def.action === 'open_capsule') {
+        if (this.isCarryingNamekBall()) {
+          sound.playPunch();
+          this.hud.pushBanner('Đang mang Ngọc Rồng Namek! Bị khóa Capsule bay nhanh, phải đi bộ qua cổng map!', '#fca5a5');
+          return;
+        }
         sound.playHeal();
         this.hud.popupOpen = true;
         this.hud.popupTab = 4;
+        this.hud.functionSubView = 'capsule';
         this.hud.pushBanner('Viên Capsule Đặc Biệt sẵn sàng! Chọn bản đồ bất kỳ để bay ngay!', '#67e8f9');
         return;
       }
+      if (def.action === 'open_namek_radar') {
+        sound.playDialog();
+        this.hud.popupOpen = false;
+        this.hud.activePanel = 'NAMEK_RADAR';
+        fetchNamekBalls().then((rows) => { if (rows) this.namekBalls = rows; }).catch(() => {});
+        return;
+      }
       if (def.action === 'portal_prison') {
+        if (this.isCarryingNamekBall()) {
+          sound.playPunch();
+          this.hud.pushBanner('Đang giữ Ngọc Rồng Namek, không thể dùng Nhẫn Thời Không dịch chuyển!', '#fca5a5');
+          return;
+        }
         sound.playSuperSaiyan();
         this.skillEffects.push({ type: 'SolarFlash', x: p.x, y: p.y + 34, timer: 0, duration: 0.45 });
         this.hud.popupOpen = false;
@@ -425,7 +563,59 @@ export class GameEngine {
 
     if (def.slot === 'material') {
       this.hud.pushBanner('Hãy gặp Thượng Đế (Thần Điện) hoặc Vòng Quay (Làng Aru) để dùng Vé Quay!', '#fde047');
+      return;
     }
+
+    if (def.slot === 'namek_ball') {
+      this.hud.trySummonNamekShenron(item, bagIdx);
+    }
+  }
+
+  isCarryingNamekBall() {
+    const p = this.player;
+    if (!p) return false;
+    if (Array.isArray(p.bag) && p.bag.some((it) => it && ITEM_CATALOG[it.id]?.slot === 'namek_ball')) {
+      return true;
+    }
+    return Array.isArray(this.namekBalls) && this.namekBalls.some((b) => b.holder_name === p.name);
+  }
+
+  _preloadShenronAssets() {
+    const paths = [
+      'hieuung/hieuunggame/rong_than/lua_1.png',
+      'hieuung/hieuunggame/rong_than/lua_2.png',
+      'hieuung/hieuunggame/rong_than/lua_den_1.png',
+      'hieuung/hieuunggame/rong_than/lua_den_2.png',
+      'hieuung/hieuunggame/aura/rong namek/11049.png',
+      'hieuung/hieuunggame/aura/rong namek/11050.png',
+      'hieuung/hieuunggame/aura/rong namek/11051.png'
+    ];
+    for (let i = 1; i <= 9; i++) {
+      paths.push(`hieuung/hieuunggame/rong_than/r${i}.png`, `hieuung/hieuunggame/rong_than/rd${i}.png`);
+    }
+    for (let i = 1; i <= 5; i++) paths.push(`hieuung/hieuunggame/rong_than/set_${i}.png`);
+    for (let i = 2280; i <= 2286; i++) paths.push(`vatpham/vatphamgame/ngocrong/${i}.png`);
+    assets.preloadBatch(paths).catch(() => {});
+  }
+
+  _syncShenronFromServer() {
+    Promise.all([
+      fetchDragonSnapshot('earth'),
+      fetchDragonSnapshot('namek'),
+      fetchNamekBalls()
+    ]).then(([earthRes, namekRes, balls]) => {
+      if (earthRes?.ok && earthRes.state) {
+        this.dragonSyncState.earth = earthRes.state;
+        this.hud?.syncGlobalDragonState('earth', earthRes.state);
+      }
+      if (namekRes?.ok && namekRes.state) {
+        this.dragonSyncState.namek = namekRes.state;
+        this.hud?.syncGlobalDragonState('namek', namekRes.state);
+      }
+      if (Array.isArray(balls)) {
+        this.namekBalls = balls;
+      }
+    }).catch(() => {});
   }
 
   unequipSlot(slotKey) {
@@ -724,6 +914,11 @@ export class GameEngine {
 
   // Bay xuyên hành tinh bằng Tàu Vũ Trụ Capsule chuẩn Ngọc Rồng Online!
   flyBySpaceship(targetMapId, spawnX, spawnY) {
+    if (this.isCarryingNamekBall()) {
+      sound.playPunch();
+      this.hud.pushBanner('Đang mang Ngọc Rồng Namek! Không thể bay Tàu Vũ Trụ hay Capsule, buộc phải chạy bộ qua map!', '#fca5a5');
+      return;
+    }
     const p = this.player;
     p.vx = 0;
     p.vy = 0;
@@ -891,6 +1086,10 @@ export class GameEngine {
     this.loadMapEntities(targetMapId, false);
     this.updateCamera(1);
     sound.playJump();
+    if (this.hud) {
+      this.hud.syncGlobalDragonState('earth', this.dragonSyncState?.earth);
+      this.hud.syncGlobalDragonState('namek', this.dragonSyncState?.namek);
+    }
   }
 
   loadMapEntities(mapId, preloadExtra = true) {
@@ -1323,9 +1522,9 @@ export class GameEngine {
     m.hp = Math.max(0, m.hp - finalDmg);
     m.hurtTimer = 0.18;
 
-    // Cộng Sức mạnh & Tiềm năng nhân với Hệ Số Máy Chủ DataNRO (expRate) & Bonus Bản Đồ (Phòng Tập Thời Gian x2)!
+    // Cộng Sức mạnh & Tiềm năng nhân với Hệ Số Máy Chủ DataNRO (expRate), Bonus Bản Đồ & Cải Trang/Pet (tnsmPct)!
     const curMapCfg = MAPS_CONFIG[this.currentMapId];
-    const expMult = (this.serverCfg?.expRate || 1) * (curMapCfg?.expBonus || 1);
+    const expMult = (this.serverCfg?.expRate || 1) * (curMapCfg?.expBonus || 1) * (1 + (p.tnsmPct || 0) / 100);
     const gainSm = Math.max(8, Math.round(finalDmg * 0.45 * expMult));
     p.power += gainSm;
     p.potential += gainSm;
@@ -1452,6 +1651,42 @@ export class GameEngine {
       if (p.chatBubble.ttl <= 0) p.chatBubble = null;
     }
 
+    // Đồng bộ định kỳ Rồng Thần toàn server (phòng trường hợp Realtime trễ + auto nhặt Ngọc Rồng Namek trên map)
+    this._dragonPollTimer = (this._dragonPollTimer || 0) + dt;
+    if (this._dragonPollTimer >= 5.5) {
+      this._dragonPollTimer = 0;
+      this._syncShenronFromServer();
+    }
+
+    if (Array.isArray(this.namekBalls) && p.hp > 0) {
+      for (let bi = 0; bi < this.namekBalls.length; bi++) {
+        const nb = this.namekBalls[bi];
+        if (!nb || nb.holder_name || nb.map_id !== this.currentMapId) continue;
+        if (this._pickingNamekStars.has(nb.ball_star)) continue;
+        const bx = nb.pos_x || 420;
+        const by = this.getGroundTopAt(bx, mapCfg, nb.pos_y) > 24 ? this.getGroundTopAt(bx, mapCfg, nb.pos_y) : (nb.pos_y || p.y);
+        if (Math.hypot(bx - p.x, by - p.y) < 58) {
+          if (p.bag.length >= 20) {
+            this.hud.pushBanner('Hành trang đã đầy, không thể nhặt Ngọc Rồng Namek!', '#fca5a5');
+          } else {
+            this._pickingNamekStars.add(nb.ball_star);
+            requestPickupNamekBall(nb.ball_star, p.name, this.currentMapId).then((res) => {
+              this._pickingNamekStars.delete(nb.ball_star);
+              if (res?.ok) {
+                nb.holder_name = p.name;
+                this.addItemToBag(`nr_nm_${nb.ball_star}s`);
+                sound.playCoin();
+                this.hud.pushBanner(`Nhặt được Ngọc Namek ${nb.ball_star}★! Đã bật cờ PK & khóa Capsule bay nhanh!`, '#86efac');
+              } else if (res?.error) {
+                this.hud.pushBanner(res.error, '#fca5a5');
+                this._syncShenronFromServer();
+              }
+            });
+          }
+        }
+      }
+    }
+
     // Gồng KI bằng phím L / G
     p.isCharging = Boolean(this.keys['KeyL'] || this.keys['KeyG']);
     if (p.isCharging && !this.hud.chatOpen) {
@@ -1460,7 +1695,7 @@ export class GameEngine {
     }
 
     // Điều khiển di chuyển: Bàn phím + Joystick kéo thả 360 độ + Click chuột xuống đất
-    const moveSpeed = p.isFlying ? 295 : 245;
+    const moveSpeed = (p.isFlying ? 295 : 245) * (1 + (p.speedPct || 0) / 100);
     let inputX = 0;
     let inputY = 0;
 
@@ -1721,10 +1956,10 @@ export class GameEngine {
     const maxBoundX = hasRightEdgeExit && nearGroundWalkable ? mapCfg.width + 80 : mapCfg.width - 28;
     p.x = Math.max(minBoundX, Math.min(maxBoundX, p.x));
 
-    // Cập nhật Pet chạy theo
+    // Cập nhật Pet chạy theo & đồng bộ hướng quay cùng chủ nhân
     if (p.equipped.pet) {
-      const targetPetX = p.x - p.dir * 42;
-      this.petFollower.x += (targetPetX - this.petFollower.x) * Math.min(1, dt * 6);
+      const targetPetX = p.x - p.dir * 38;
+      this.petFollower.x += (targetPetX - this.petFollower.x) * Math.min(1, dt * 6.5);
       const petG = this.getGroundTopAt(this.petFollower.x, mapCfg, this.petFollower.y);
       this.petFollower.y = petG > 24 ? petG : p.y;
       this.petFollower.dir = p.dir;
@@ -1855,7 +2090,11 @@ export class GameEngine {
             p.hp = Math.max(0, p.hp - actualTaken);
             this.spawnFloatingText(p.x, p.y + 58, `-${formatNroNum(actualTaken)}`, '#f87171');
             if (p.hp <= 0) {
-              // Bị hạ -> Hồi sinh tại Quê Nhà của chủng tộc (Nhà Gôhan / Nhà Paragus / Nhà Moori)
+              // Bị hạ -> Rớt toàn bộ Ngọc Rồng Namek đang mang (nếu có) & hồi sinh tại Quê Nhà!
+              if (this.isCarryingNamekBall()) {
+                p.bag = (p.bag || []).filter((it) => ITEM_CATALOG[it?.id]?.slot !== 'namek_ball');
+                requestDropNamekBalls(p.name, this.currentMapId, p.x, p.y).then(() => this._syncShenronFromServer());
+              }
               const pDef = PLANET_DEFS[p.planet] || PLANET_DEFS[0];
               p.hp = Math.round(p.maxHp * 0.5);
               this.hud.pushBanner(`Bạn đã kiệt sức và được ${pDef.elderName} cứu về quê nhà!`, '#fca5a5');
@@ -3060,10 +3299,19 @@ export class GameEngine {
   // ==================== VẼ NHÂN VẬT MODULAR CHUẨN NHANVAT.JAVA ====================
   getPlayerAvatarPath() {
     const p = this.player;
-    const activeCt = p.tempTransformKey || (p.equipped.caitrang ? ITEM_CATALOG[p.equipped.caitrang.id]?.caitrangKey : null);
-    if (activeCt) {
-      return `nhanvat/caitrang/${activeCt}/avt.png`;
+    const vis = resolveCaitrangVisual(p.tempTransformKey, p.equipped?.caitrang);
+    if (vis?.mode === 'modular') {
+      const numParts = NUMERIC_CAITRANG_PARTS[vis.key];
+      if (numParts) return `nhanvat/caitrang/${vis.key}/${numParts.avt}`;
+      return `nhanvat/caitrang/${vis.key}/avt.png`;
     }
+    if (vis?.mode === 'boss') {
+      const defIcon = p.equipped?.caitrang ? ITEM_CATALOG[p.equipped.caitrang.id]?.icon : null;
+      return defIcon || `nhanvat/quai/boss/${vis.key}/f0.png`;
+    }
+    if (vis?.mode === 'npc' && vis.tex) return vis.tex;
+    if (vis?.mode === 'icon_head' && vis.iconPath) return vis.iconPath;
+
     if (p.planet === 0) {
       const avts = ['Goku_base', 'Krillin_base', 'Yamcha_base'];
       return `nhanvat/traidat/avatar/${avts[p.characterIndex] || 'Goku_base'}/avt.png`;
@@ -3087,22 +3335,46 @@ export class GameEngine {
       aoSet = 'set_base',
       quanSet = 'set_base',
       caitrangKey = null,
+      caitrangVis = null,
       attackTimer = 0,
       attackFrame = 0,
       scale = 0.5
     } = cfg;
 
-    // Sprite gốc trong repo DANG-PH/ngoc-rong-online quay mặt sang PHẢI hay TRÁI?
-    // Kiểm tra thực tế: Goku_base/daudung.png và ong_gohan nhìn sang TRÁI hay PHẢI?
-    // Trong NhanVat.java: sangPhai ? draw bình thường hoặc flip! Hãy kiểm tra: Goku trong goku_live_crop.png nhìn sang PHẢI khi không flip!
     const flipX = dir < 0;
+    const vis = caitrangVis || (caitrangKey ? { mode: 'modular', key: caitrangKey } : null);
 
-    const pFolder = planetIdx === 1 ? 'xayda' : 'traidat'; // Namek dùng chung thân/chân võ phục động của traidat
+    // 1. Hỗ trợ Cải Trang hóa BOSS / NPC nguyên khối (Fide Vàng #629, Mabư, Xên, Cooler...)
+    if (vis && (vis.mode === 'boss' || vis.mode === 'npc')) {
+      const fIdx = Math.floor(this.animClock * 6) % 3;
+      const texPath = vis.mode === 'boss' ? `nhanvat/quai/boss/${vis.key}/f${fIdx}.png` : vis.tex;
+      const img = assets.tex(texPath);
+      if (img) {
+        const ratio = scale / 0.29;
+        const drawScale = 0.34 * ratio;
+        const w = img.naturalWidth * drawScale;
+        const h = img.naturalHeight * drawScale;
+        if (vis.tintGold) {
+          ctx.save();
+          ctx.shadowColor = '#facc15';
+          ctx.shadowBlur = 10;
+          this.drawWorldTex(ctx, texPath, wx - w / 2, wy, w, h, flipX);
+          ctx.restore();
+        } else {
+          this.drawWorldTex(ctx, texPath, wx - w / 2, wy, w, h, flipX);
+        }
+        return h + 6;
+      }
+    }
+
+    const effCaitrangKey = vis?.mode === 'modular' ? vis.key : null;
+    const numParts = effCaitrangKey ? NUMERIC_CAITRANG_PARTS[effCaitrangKey] : null;
+    const pFolder = (numParts?.planetFallback ?? planetIdx) === 1 ? 'xayda' : 'traidat';
     const resolveCloth = (s) => (s === 'set_huy_diet' || s === 'set_thien_su' || s === 'set_than_linh')
       ? 'set_huy_diet'
       : (s === 'set_base' ? 'set_base' : 'set_cam');
-    const safeAoSet = resolveCloth(aoSet);
-    const safeQuanSet = resolveCloth(quanSet);
+    const safeAoSet = numParts?.suit || (vis?.mode === 'icon_head' ? 'set_huy_diet' : resolveCloth(aoSet));
+    const safeQuanSet = numParts?.suit || (vis?.mode === 'icon_head' ? 'set_huy_diet' : resolveCloth(quanSet));
     const aoBase = `nhanvat/${pFolder}/do/${safeAoSet}/`;
     const quanBase = `nhanvat/${pFolder}/do/${safeQuanSet}/`;
 
@@ -3111,8 +3383,8 @@ export class GameEngine {
     let chanPath = '';
     let off = MODULAR_STATE_OFFSETS.DUNG_YEN;
 
-    if (caitrangKey) {
-      const base = `nhanvat/caitrang/${caitrangKey}/`;
+    if (effCaitrangKey && !numParts) {
+      const base = `nhanvat/caitrang/${effCaitrangKey}/`;
       dauPath = state === 'DI_CHUYEN' ? `${base}dauchay.png` : `${base}daudung.png`;
       if (state === 'DI_CHUYEN') {
         thanPath = `${base}thanchay (${(runFrame % 5) + 1}).png`;
@@ -3130,12 +3402,17 @@ export class GameEngine {
         thanPath = `${base}thandung.png`;
         chanPath = `${base}chandung.png`;
       }
-      const ctMap = CAITRANG_EXACT_OFFSETS[caitrangKey];
+      const ctMap = CAITRANG_EXACT_OFFSETS[effCaitrangKey];
       if (ctMap && ctMap[state]) {
         off = ctMap[state];
       }
     } else {
-      if (planetIdx === 0) {
+      if (numParts) {
+        const base = `nhanvat/caitrang/${effCaitrangKey}/`;
+        dauPath = state === 'DI_CHUYEN' ? `${base}${numParts.runHead}` : `${base}${numParts.standHead}`;
+      } else if (vis?.mode === 'icon_head') {
+        dauPath = vis.iconPath;
+      } else if (planetIdx === 0) {
         const avts = ['Goku_base', 'Krillin_base', 'Yamcha_base'];
         const av = avts[charIdx % 3] || 'Goku_base';
         dauPath = `nhanvat/traidat/avatar/${av}/${state === 'DI_CHUYEN' ? 'dauchay.png' : 'daudung.png'}`;
@@ -3175,7 +3452,7 @@ export class GameEngine {
         chanPath = assets.tex(`${quanBase}changong.png`) ? `${quanBase}changong.png` : `${quanBase}chandung.png`;
         off = MODULAR_STATE_OFFSETS.GONG;
       } else {
-        if (planetIdx === 2 && aoSet === 'set_base' && quanSet === 'set_base') {
+        if (!numParts && vis?.mode !== 'icon_head' && planetIdx === 2 && aoSet === 'set_base' && quanSet === 'set_base') {
           thanPath = 'hud/giaodienngoai/namek/thannamek.png';
           chanPath = 'hud/giaodienngoai/namek/channamek.png';
         } else {
@@ -3196,7 +3473,6 @@ export class GameEngine {
     const fallbackThan = `${aoBase}thandung.png`;
     const fallbackDau = defaultDau;
 
-    // Đảm bảo LUÔN LUÔN có hình ảnh vẽ ra, không bao giờ để nhân vật bị mất hình (flicker) khi di chuyển!
     const actualChanPath = assets.tex(chanPath) ? chanPath : (assets.tex(fallbackChan) ? fallbackChan : defaultChan);
     const actualThanPath = assets.tex(thanPath) ? thanPath : (assets.tex(fallbackThan) ? fallbackThan : defaultThan);
     const actualDauPath = assets.tex(dauPath) ? dauPath : (assets.tex(fallbackDau) ? fallbackDau : defaultDau);
@@ -3210,8 +3486,10 @@ export class GameEngine {
     const ch = chanImg.naturalHeight * scale;
     const tw = thanImg.naturalWidth * scale;
     const th = thanImg.naturalHeight * scale;
-    const dw = dauImg.naturalWidth * scale;
-    const dh = dauImg.naturalHeight * scale;
+    const isIconHead = vis?.mode === 'icon_head' && actualDauPath === vis.iconPath;
+    const headScale = isIconHead ? Math.min(scale * 1.65, 28 / Math.max(1, dauImg.naturalWidth)) : scale;
+    const dw = dauImg.naturalWidth * headScale;
+    const dh = dauImg.naturalHeight * headScale;
 
     const dirSign = dir >= 0 ? 1 : -1;
     const scaleRatio = scale / 0.5;
@@ -3221,7 +3499,6 @@ export class GameEngine {
     const thanY = wy + ch + bob - 10.2 * scaleRatio + off.thanY * scaleRatio;
     const dauY = wy + ch + bob + th + off.dauY * scaleRatio + 3.5 * scaleRatio;
 
-    // Thứ tự vẽ chuẩn NhanVat.java: Chân -> Đầu -> Thân (Cổ áo thân che gọn cổ đầu, không bao giờ lún mặt!)
     this.drawWorldTex(ctx, actualChanPath, wx - cw / 2 + off.chanX * scaleRatio * dirSign, chanY, cw, ch, flipX);
     this.drawWorldTex(ctx, actualDauPath, wx - dw / 2 + off.dauX * scaleRatio * dirSign, dauY, dw, dh, flipX);
     this.drawWorldTex(ctx, actualThanPath, wx - tw / 2 + off.thanX * scaleRatio * dirSign, thanY, tw, th, flipX);
@@ -3237,8 +3514,13 @@ export class GameEngine {
     else if (!p.onGround) state = p.vy >= 0 ? 'NHAY' : 'ROI';
     else if (Math.abs(p.vx) > 5) state = 'DI_CHUYEN';
 
-    // 1. Vẽ Aura trang bị hoặc Aura Biến Hình / Hợp Thể phía sau nhân vật
-    if (p.equipped.aura || p.tempTransformKey || p.isFused) {
+    // 1. Vẽ Aura trang bị, Aura Ngọc Namek hoặc Aura Biến Hình / Hợp Thể phía sau nhân vật
+    const carryingNamek = this.isCarryingNamekBall();
+    if (carryingNamek) {
+      const nmAuraFrames = ['11049.png', '11050.png', '11051.png'];
+      const nf = nmAuraFrames[Math.floor(this.animClock * 10) % nmAuraFrames.length];
+      this.drawWorldTex(ctx, `hieuung/hieuunggame/aura/rong namek/${nf}`, p.x - 32, p.y - 6, 64, 72);
+    } else if (p.equipped.aura || p.tempTransformKey || p.isFused) {
       const auraFrames = ['Small975.png', 'Small977.png', 'Small978.png', 'Small986.png'];
       const af = auraFrames[Math.floor(this.animClock * 12) % auraFrames.length];
       this.drawWorldTex(ctx, `hieuung/hieuunggame/aura/tím/${af}`, p.x - 25, p.y - 4, 50, 58);
@@ -3275,9 +3557,10 @@ export class GameEngine {
     // 5. Vẽ Nhân Vật Modular (Mặc định set_cam võ phục truyền thống, tỉ lệ 0.29 chuẩn 1:1 với bản đồ TORI)
     const aoSet = p.equipped?.ao ? (ITEM_CATALOG[p.equipped.ao.id]?.setVisual || 'set_cam') : 'set_cam';
     const quanSet = p.equipped?.quan ? (ITEM_CATALOG[p.equipped.quan.id]?.setVisual || 'set_cam') : 'set_cam';
-    const activeCt = p.tempTransformKey
-      || (p.isFused ? (p.planet === 1 ? 'broly_lssj' : 'gohan_beast') : null)
-      || (p.equipped.caitrang ? ITEM_CATALOG[p.equipped.caitrang.id]?.caitrangKey : null);
+    const transformVis = p.tempTransformKey
+      ? { mode: 'modular', key: p.tempTransformKey }
+      : (p.isFused ? { mode: 'modular', key: p.planet === 1 ? 'broly_lssj' : 'gohan_beast' } : null);
+    const activeCtVis = transformVis || resolveCaitrangVisual(null, p.equipped?.caitrang);
 
     const topH = this.drawModularCharacter(ctx, {
       wx: p.x,
@@ -3289,7 +3572,8 @@ export class GameEngine {
       charIdx: p.characterIndex,
       aoSet,
       quanSet,
-      caitrangKey: activeCt,
+      caitrangKey: activeCtVis?.mode === 'modular' ? activeCtVis.key : null,
+      caitrangVis: activeCtVis,
       attackTimer: p.attackAnimTimer,
       attackFrame: p.attackFrame,
       scale: 0.29
@@ -3310,11 +3594,16 @@ export class GameEngine {
       ctx.restore();
     }
 
-    // 7. Tên nhân vật & Bong bóng Chat trên đầu
+    // 7. Tên nhân vật, Cờ PK Ngọc Namek & Bong bóng Chat trên đầu
     const headTop = vy + topH * z;
     this.hud.drawText(ctx, p.isFused ? `[Hợp Thể] ${p.name}` : p.name, vx, headTop, {
-      size: 11, color: '#86efac', align: 'center'
+      size: 11, color: carryingNamek ? '#fde047' : '#86efac', align: 'center'
     });
+    if (carryingNamek) {
+      this.hud.drawText(ctx, '🚩 PK • NGỌC RỒNG NAMEK', vx, headTop + 14, {
+        size: 9.5, color: '#f87171', align: 'center'
+      });
+    }
 
     if (p.chatBubble) {
       const bw = Math.max(90, p.chatBubble.text.length * 7.5 + 24);
@@ -3328,14 +3617,24 @@ export class GameEngine {
   renderPetFollower(ctx) {
     const petItem = this.player.equipped.pet;
     const def = petItem ? ITEM_CATALOG[petItem.id] : null;
-    if (!def || !def.frames) return;
-    const fName = def.frames[Math.floor(this.animClock * 9) % def.frames.length];
-    const path = `vatpham/vatphamgame/pet/${def.petKey}/${fName}.png`;
-    const img = assets.tex(path);
-    if (!img) return;
-    const w = img.naturalWidth * 0.34;
-    const h = img.naturalHeight * 0.34;
-    this.drawWorldTex(ctx, path, this.petFollower.x - w / 2, this.petFollower.y, w, h, this.petFollower.dir > 0);
+    if (!def) return;
+    // Toàn bộ 6 linh thú (cho_vang, ky_lan, meo_den, trau, tuan_loc, zinba) gốc hướng PHẢI => flip khi quay TRÁI (dir < 0)!
+    const flipX = Boolean(def.nativeLeft) ? (this.petFollower.dir > 0) : (this.petFollower.dir < 0);
+    if (def.petKey && Array.isArray(def.frames) && def.frames.length > 0) {
+      const fName = def.frames[Math.floor(this.animClock * 9) % def.frames.length];
+      const path = `vatpham/vatphamgame/pet/${def.petKey}/${fName}.png`;
+      const img = assets.tex(path);
+      if (!img) return;
+      const w = img.naturalWidth * 0.32;
+      const h = img.naturalHeight * 0.32;
+      this.drawWorldTex(ctx, path, this.petFollower.x - w / 2, this.petFollower.y, w, h, flipX);
+    } else if (def.icon !== undefined && def.icon !== null) {
+      const img = assets.tex(def.icon);
+      if (!img) return;
+      const bob = Math.sin(this.animClock * 5) * 3;
+      const size = 28;
+      this.drawWorldTex(ctx, def.icon, this.petFollower.x - size / 2, this.petFollower.y + 8 + bob, size, size, flipX);
+    }
   }
 
   renderDeTu(ctx) {
@@ -3369,6 +3668,23 @@ export class GameEngine {
       const d = this.groundDrops[i];
       const bob = Math.abs(Math.sin(this.animClock * 5 + i)) * 4;
       this.drawWorldTex(ctx, d.icon, d.x - 10, d.y + bob, 20, 20);
+    }
+
+    // Vẽ Ngọc Rồng Namek toàn server đang nằm trên bản đồ hiện tại
+    if (Array.isArray(this.namekBalls)) {
+      for (let i = 0; i < this.namekBalls.length; i++) {
+        const nb = this.namekBalls[i];
+        if (!nb || nb.holder_name || nb.map_id !== this.currentMapId) continue;
+        const bx = nb.pos_x || 420;
+        const gY = this.getGroundTopAt(bx, MAPS_CONFIG[this.currentMapId], nb.pos_y);
+        const by = (gY > 24 ? gY : (nb.pos_y || 144)) + Math.abs(Math.sin(this.animClock * 4 + i)) * 6;
+        const { vx, vy } = this.worldToView(bx, by);
+        const z = this.worldZoom || 1;
+        this.drawWorldTex(ctx, `vatpham/vatphamgame/ngocrong/${2279 + nb.ball_star}.png`, bx - 16, by, 32, 32);
+        this.hud.drawText(ctx, `Ngọc Namek ${nb.ball_star}★`, vx, vy + 36 * z, {
+          size: 9.8, color: '#fde047', align: 'center'
+        });
+      }
     }
   }
 
@@ -3475,7 +3791,27 @@ export class GameEngine {
 
   // ==================== BẮT SỰ KIỆN KÉO JOYSTICK, KÉO CAMERA, CHẠM ĐÔI & BÀN PHÍM CHUẨN ThaoTac.java ====================
   clientToVirtual(clientX, clientY) {
-    // Đọc từ giá trị đã cache (_winW, _winH, _fitScale, _isPortrait) tránh layout thrashing khi kéo Joystick 120Hz!
+    // Ưu tiên tính từ khung hình thực tế của canvas (chính xác 100% kể cả khi xoay ngang, zoom trình duyệt hay fullscreen!)
+    const rect = this.canvas?.getBoundingClientRect?.();
+    if (rect && rect.width > 10 && rect.height > 10) {
+      const cx = rect.left + rect.width * 0.5;
+      const cy = rect.top + rect.height * 0.5;
+      const dx = clientX - cx;
+      const dy = clientY - cy;
+      if (this._isPortrait) {
+        const scale = Math.max(0.1, rect.height / this.vw);
+        return {
+          gx: this.vw * 0.5 + dy / scale,
+          gy: this.vh * 0.5 + dx / scale
+        };
+      }
+      const scale = Math.max(0.1, rect.width / this.vw);
+      return {
+        gx: this.vw * 0.5 + dx / scale,
+        gy: this.vh * 0.5 - dy / scale
+      };
+    }
+
     const winW = this._winW || this.vw;
     const winH = this._winH || this.vh;
     const fitScale = this._fitScale || 1;
@@ -3492,6 +3828,18 @@ export class GameEngine {
       gx: this.vw * 0.5 + dx / fitScale,
       gy: this.vh * 0.5 - dy / fitScale
     };
+  }
+
+  _resetInputState() {
+    this.keys = {};
+    this._releaseJoystick();
+    this.camDragPointerId = null;
+    this.camDragging = false;
+    if (this.player) {
+      this.player.moveTargetX = null;
+      this.player.moveTargetY = null;
+      this.player.isCharging = false;
+    }
   }
 
   _updateJoystickFromVirtual(gx, gy) {
@@ -3601,7 +3949,11 @@ export class GameEngine {
 
   _bindEvents() {
     this._onPointerDown = (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
       sound.startBGM();
+      if (!this.hud.chatOpen && this.canvas?.focus) {
+        try { this.canvas.focus({ preventScroll: true }); } catch {}
+      }
       const { gx, gy } = this.clientToVirtual(e.clientX, e.clientY);
       if (gx < -10 || gx > this.vw + 10 || gy < -10 || gy > this.vh + 10) return;
 
@@ -3616,6 +3968,7 @@ export class GameEngine {
         this.hud.joystickActive = true;
         this.player.moveTargetX = null;
         this.player.moveTargetY = null;
+        try { this.canvas.setPointerCapture(e.pointerId); } catch {}
         this._updateJoystickFromVirtual(gx, gy);
         return;
       }
@@ -3633,10 +3986,20 @@ export class GameEngine {
         this.camDragStartGy = gy;
         this.camDragStartCamX = this.camX;
         this.camDragStartCamY = this.camY;
+        try { this.canvas.setPointerCapture(e.pointerId); } catch {}
       }
     };
 
     this._onPointerMove = (e) => {
+      if (e.pointerType === 'mouse' && (e.buttons & 1) === 0) {
+        if (this.joystickPointerId !== null) this._releaseJoystick();
+        if (this.camDragPointerId !== null) {
+          this.camDragPointerId = null;
+          this.camDragging = false;
+        }
+        return;
+      }
+
       if (e.pointerId === this.joystickPointerId) {
         const { gx, gy } = this.clientToVirtual(e.clientX, e.clientY);
         this._updateJoystickFromVirtual(gx, gy);
@@ -3669,15 +4032,17 @@ export class GameEngine {
 
     this._onPointerUp = (e) => {
       if (e.pointerId === this.joystickPointerId) {
+        try { if (this.canvas.hasPointerCapture?.(e.pointerId)) this.canvas.releasePointerCapture(e.pointerId); } catch {}
         this._releaseJoystick();
         return;
       }
 
       if (e.pointerId === this.camDragPointerId) {
+        try { if (this.canvas.hasPointerCapture?.(e.pointerId)) this.canvas.releasePointerCapture(e.pointerId); } catch {}
         const wasDragging = this.camDragging;
         this.camDragPointerId = null;
         this.camDragging = false;
-        if (!wasDragging) {
+        if (!wasDragging && e.type !== 'pointercancel' && e.type !== 'lostpointercapture') {
           const { gx, gy } = this.clientToVirtual(e.clientX, e.clientY);
           this._handleWorldTap(gx, gy);
         }
@@ -3693,6 +4058,9 @@ export class GameEngine {
         return;
       }
 
+      if (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'Tab' || e.code === 'Space') {
+        e.preventDefault();
+      }
       this.keys[e.code] = true;
 
       if (e.code === 'Digit1') { this.player.activeSkillSlot = 0; this.castSkillBySlot(0); }
@@ -3702,7 +4070,6 @@ export class GameEngine {
       else if (e.code === 'Digit5') { this.player.activeSkillSlot = 4; this.castSkillBySlot(4); }
       else if (e.code === 'Digit6' || e.code === 'KeyH') { this.eatSenzu(); }
       else if (e.code === 'Space' || e.code === 'KeyJ') {
-        e.preventDefault();
         this.handlePrimaryAction();
       } else if (e.code === 'KeyE') {
         const nearNpc = this.npcs.find((n) => Math.abs(n.x - this.player.x) <= 130);
@@ -3716,7 +4083,6 @@ export class GameEngine {
           if (portalWp) this.changeMap(portalWp.targetMapId, portalWp.targetX, portalWp.targetY);
         }
       } else if (e.code === 'Tab') {
-        e.preventDefault();
         this.cycleTarget();
       } else if (e.code === 'KeyM' || e.code === 'KeyB' || e.code === 'KeyC') {
         this.hud.popupOpen = !this.hud.popupOpen;
@@ -3744,12 +4110,29 @@ export class GameEngine {
       this._syncCanvasResolution();
     };
 
+    this._onBlur = () => {
+      this._resetInputState();
+    };
+
+    this._onVisibilityChange = () => {
+      if (document.hidden) this._resetInputState();
+    };
+
+    this._onContextMenu = (e) => {
+      e.preventDefault();
+    };
+
     this.canvas.addEventListener('pointerdown', this._onPointerDown);
+    this.canvas.addEventListener('lostpointercapture', this._onPointerUp);
+    this.canvas.addEventListener('contextmenu', this._onContextMenu);
     window.addEventListener('pointermove', this._onPointerMove, { passive: true });
     window.addEventListener('pointerup', this._onPointerUp, { passive: true });
     window.addEventListener('pointercancel', this._onPointerUp, { passive: true });
     window.addEventListener('keydown', this._onKeyDown);
     window.addEventListener('keyup', this._onKeyUp);
+    window.addEventListener('blur', this._onBlur);
+    document.addEventListener('visibilitychange', this._onVisibilityChange);
+    document.addEventListener('fullscreenchange', this._onBlur);
     window.addEventListener('resize', this._onResize, { passive: true });
     window.addEventListener('orientationchange', this._onResize, { passive: true });
   }
@@ -3757,7 +4140,28 @@ export class GameEngine {
   start() {
     if (this.running) return;
     this.running = true;
+    this._resetInputState();
     this._syncCanvasResolution();
+    this._preloadShenronAssets();
+    this._syncShenronFromServer();
+    this._unsubShenron = subscribeShenronRealtime(
+      (dragonRow) => {
+        if (dragonRow?.dragon_type) {
+          this.dragonSyncState[dragonRow.dragon_type] = dragonRow;
+          this.hud?.syncGlobalDragonState(dragonRow.dragon_type, dragonRow);
+        }
+      },
+      (ballRow) => {
+        if (ballRow?.ball_star && Array.isArray(this.namekBalls)) {
+          const idx = this.namekBalls.findIndex((b) => b.ball_star === ballRow.ball_star);
+          if (idx >= 0) this.namekBalls[idx] = ballRow;
+          else this.namekBalls.push(ballRow);
+        }
+      }
+    );
+    if (this.canvas?.focus) {
+      try { this.canvas.focus({ preventScroll: true }); } catch {}
+    }
     this.lastTime = performance.now();
     sound.startBGM();
 
@@ -3777,12 +4181,22 @@ export class GameEngine {
   destroy() {
     this.running = false;
     if (this.rafId) cancelAnimationFrame(this.rafId);
+    if (this._unsubShenron) {
+      this._unsubShenron();
+      this._unsubShenron = null;
+    }
+    this._resetInputState();
     this.canvas.removeEventListener('pointerdown', this._onPointerDown);
+    this.canvas.removeEventListener('lostpointercapture', this._onPointerUp);
+    this.canvas.removeEventListener('contextmenu', this._onContextMenu);
     window.removeEventListener('pointermove', this._onPointerMove);
     window.removeEventListener('pointerup', this._onPointerUp);
     window.removeEventListener('pointercancel', this._onPointerUp);
     window.removeEventListener('keydown', this._onKeyDown);
     window.removeEventListener('keyup', this._onKeyUp);
+    window.removeEventListener('blur', this._onBlur);
+    document.removeEventListener('visibilitychange', this._onVisibilityChange);
+    document.removeEventListener('fullscreenchange', this._onBlur);
     window.removeEventListener('resize', this._onResize);
     window.removeEventListener('orientationchange', this._onResize);
   }

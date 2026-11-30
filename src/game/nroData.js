@@ -204,11 +204,19 @@ export const ITEM_CATALOG = {
   ct_black_rose: { id: 'ct_black_rose', name: 'Cải Trang Super Black Goku Rosé', slot: 'caitrang', caitrangKey: 'goku_black_rose', icon: 'nhanvat/caitrang/goku_black_rose/avt.png', gold: 0, gem: 550, stats: { atkPct: 28, hpPct: 20, kiPct: 22, crit: 14, tnsmPct: 15 }, desc: 'Hóa thân Black Goku SSJ Rosé (#1454).' },
   ct_xiao: { id: 'ct_xiao', name: 'Cải Trang Chiến Thần Xiao', slot: 'caitrang', caitrangKey: 'xiao', icon: 'nhanvat/caitrang/xiao/avt.png', gold: 0, gem: 320, stats: { atkPct: 18, hpPct: 15, kiPct: 15, speedPct: 12 }, desc: 'Cải trang đặc biệt tăng tốc chạy & sức đánh.' },
   ct_goku_black: { id: 'ct_goku_black', name: 'Cải Trang Black Goku', slot: 'caitrang', caitrangKey: 'goku_black', icon: 'nhanvat/caitrang/goku_black/avt.png', gold: 0, gem: 420, stats: { atkPct: 22, hpPct: 18, kiPct: 20, crit: 11 }, desc: 'Hóa thân Black Goku Tương Lai (#904).' },
+  ct_ayaka: { id: 'ct_ayaka', name: 'Cải Trang Bạch Hạc Ayaka', slot: 'caitrang', caitrangKey: 'ayaka', icon: 'nhanvat/caitrang/ayaka/avt.png', gold: 0, gem: 360, stats: { atkPct: 20, hpPct: 16, kiPct: 18, speedPct: 14 }, desc: 'Cải trang kiếm khách Bạch Hạc tăng tốc & sát thương.' },
+  ct_goku_ssj_god: { id: 'ct_goku_ssj_god', name: 'Cải Trang Goku Siêu Thần', slot: 'caitrang', caitrangKey: 'goku_ssj_god', icon: 'nhanvat/caitrang/goku_ssj_god/11062.png', gold: 0, gem: 450, stats: { atkPct: 24, hpPct: 20, kiPct: 20, crit: 12 }, desc: 'Biến thân Super Saiyan God rực lửa.' },
+  '591': { ...TORI_ITEM_CATALOG['591'], caitrangKey: 'goku_ssj_god' },
+  '629': { ...TORI_ITEM_CATALOG['629'], bossTexKey: 'fide_3' },
+  '765': { ...TORI_ITEM_CATALOG['765'], caitrangKey: 'gohan_beast' },
+  '876': { ...TORI_ITEM_CATALOG['876'], caitrangKey: 'gohan_beast' },
   '904': { ...TORI_ITEM_CATALOG['904'], caitrangKey: 'goku_black' },
   '1018': { ...TORI_ITEM_CATALOG['1018'], caitrangKey: 'broly_lssj' },
   '1019': { ...TORI_ITEM_CATALOG['1019'], caitrangKey: 'broly_lssj' },
   '1020': { ...TORI_ITEM_CATALOG['1020'], caitrangKey: 'broly_lssj' },
   '1362': { ...TORI_ITEM_CATALOG['1362'], caitrangKey: 'gohan_beast' },
+  '1378': { ...TORI_ITEM_CATALOG['1378'], caitrangKey: 'hop_the_thuong_xayda' },
+  '1379': { ...TORI_ITEM_CATALOG['1379'], caitrangKey: 'hop_the_thuong_namek' },
   '1384': { ...TORI_ITEM_CATALOG['1384'], caitrangKey: 'gohan_beast' },
   '1454': { ...TORI_ITEM_CATALOG['1454'], caitrangKey: 'goku_black_rose' },
   '1731': { ...TORI_ITEM_CATALOG['1731'], caitrangKey: 'goku_black_rose' },
@@ -217,8 +225,12 @@ export const ITEM_CATALOG = {
   vb_phuonghoang: { id: 'vb_phuonghoang', name: 'Phượng Hoàng Lửa VIP', slot: 'vanbay', vanbayKey: 'phuong_hoang_lua', icon: 'vatpham/vanbay/phuong_hoang_lua/phuonghoanglua.png', gold: 0, gem: 250, stats: { speedPct: 30, atkPct: 6, hpPct: 6 }, desc: 'Thú cưỡi bay hồi phục HP/KI siêu nhanh.' },
   dl_kiem_vip: { id: 'dl_kiem_vip', name: 'Kiếm Ánh Sáng Ca Lích', slot: 'deolung', deolungKey: 'kiem_vip', frames: 7, icon: 'vatpham/vatphamgame/deo_lung/kiem_vip/icon.png', gold: 0, gem: 180, stats: { atkPct: 10, crit: 5 }, desc: 'Thanh bảo kiếm của Future Trunks.' },
   dl_canh_thien_than: { id: 'dl_canh_thien_than', name: 'Đôi Cánh Thiên Sứ', slot: 'deolung', deolungKey: 'canh_thien_than', frames: 4, icon: 'vatpham/vatphamgame/deo_lung/canh_thien_than/1.png', gold: 0, gem: 300, stats: { atkPct: 12, hpPct: 12, kiPct: 12, speedPct: 8 }, desc: 'Cánh thiên thần phát sáng tăng toàn diện chỉ số.' },
-  pet_cho_vang: { id: 'pet_cho_vang', name: 'Pet Cún Vàng', slot: 'pet', petKey: 'cho_vang', frames: ['6156','6157','6158','6159','6160','6161','6162'], icon: 'vatpham/vatphamgame/pet/cho_vang/6156.png', gold: 250000, gem: 0, stats: { tnsmPct: 12, hpPct: 6 }, desc: 'Linh thú đồng hành +12% TNSM.' },
-  pet_ky_lan: { id: 'pet_ky_lan', name: 'Pet Kỳ Lân Thần Thú', slot: 'pet', petKey: 'ky_lan', frames: ['7072','7073','7074','7075','7076','7077','7078'], icon: 'vatpham/vatphamgame/pet/ky_lan/7072.png', gold: 0, gem: 280, stats: { atkPct: 10, hpPct: 12, tnsmPct: 18 }, desc: 'Linh thú Kỳ Lân +18% TNSM.' },
+  pet_cho_vang: { id: 'pet_cho_vang', name: 'Pet Cún Vàng', slot: 'pet', petKey: 'cho_vang', nativeLeft: false, frames: ['6156','6157','6158','6159','6160','6161','6162'], icon: 'vatpham/vatphamgame/pet/cho_vang/6156.png', gold: 250000, gem: 0, stats: { tnsmPct: 12, hpPct: 6 }, desc: 'Linh thú đồng hành +12% TNSM.' },
+  pet_ky_lan: { id: 'pet_ky_lan', name: 'Pet Kỳ Lân Thần Thú', slot: 'pet', petKey: 'ky_lan', nativeLeft: false, frames: ['7072','7073','7074','7075','7076','7077','7078'], icon: 'vatpham/vatphamgame/pet/ky_lan/7072.png', gold: 0, gem: 280, stats: { atkPct: 10, hpPct: 12, tnsmPct: 18 }, desc: 'Linh thú Kỳ Lân +18% TNSM.' },
+  pet_meo_den: { id: 'pet_meo_den', name: 'Pet Mèo Đen Huyền Bí', slot: 'pet', petKey: 'meo_den', nativeLeft: false, frames: ['10877','10878','10879','10880','10881','10882','10883'], icon: 'vatpham/vatphamgame/pet/meo_den/10877.png', gold: 0, gem: 220, stats: { tnsmPct: 15, crit: 5 }, desc: 'Mèo đen +15% TNSM & +5% Chí mạng.' },
+  pet_trau: { id: 'pet_trau', name: 'Pet Ngưu Ma Vương', slot: 'pet', petKey: 'trau', nativeLeft: false, frames: ['7482','7483','7484','7485','7486','7487','7488'], icon: 'vatpham/vatphamgame/pet/trau/7482.png', gold: 0, gem: 240, stats: { hpPct: 15, atkPct: 8 }, desc: 'Linh thú Trâu chiến +15% HP & +8% SĐ.' },
+  pet_tuan_loc: { id: 'pet_tuan_loc', name: 'Pet Tuần Lộc Noel', slot: 'pet', petKey: 'tuan_loc', nativeLeft: false, frames: ['6680','6681','6682','6683','6684','6685','6686'], icon: 'vatpham/vatphamgame/pet/tuan_loc/6680.png', gold: 0, gem: 260, stats: { tnsmPct: 16, speedPct: 10 }, desc: 'Tuần Lộc +16% TNSM & +10% Tốc chạy.' },
+  pet_zinba: { id: 'pet_zinba', name: 'Pet Sư Tử Zinba', slot: 'pet', petKey: 'zinba', nativeLeft: false, frames: ['25200','25201','25202','25203','25204','25205','25206','25207'], icon: 'vatpham/vatphamgame/pet/zinba/25200.png', gold: 0, gem: 320, stats: { atkPct: 14, hpPct: 10, tnsmPct: 16 }, desc: 'Vua Sư Tử Zinba +14% SĐ & +16% TNSM.' },
   aura_rong: { id: 'aura_rong', name: 'Hào Quang Rồng Thần', slot: 'aura', icon: 'gacha/aura.png', gold: 0, gem: 350, stats: { atkPct: 12, hpPct: 12, kiPct: 12, crit: 5 }, desc: 'Vòng hào quang Rồng Thần bao quanh chiến binh.' },
 
   // Alias DataNRO số học cho vật phẩm dùng trực tiếp
@@ -256,13 +268,21 @@ export const ITEM_CATALOG = {
   da_pha_le_dame: { id: 'da_pha_le_dame', name: 'Sao Pha Lê Sức Đánh', slot: 'crystal', stackable: true, icon: 3887, gold: 120000, gem: 0, crystalStat: { atkPct: 5 }, desc: 'Ép tại Bà Hạt Mít: +5% Sức Đánh mỗi viên (#441).' },
   da_pha_le_hp: { id: 'da_pha_le_hp', name: 'Sao Pha Lê Đỏ (HP)', slot: 'crystal', stackable: true, icon: 3889, gold: 100000, gem: 0, crystalStat: { hpPct: 5 }, desc: 'Ép tại Bà Hạt Mít: +5% HP mỗi viên (#443).' },
   da_pha_le_ki: { id: 'da_pha_le_ki', name: 'Sao Pha Lê Lam (KI)', slot: 'crystal', stackable: true, icon: 3888, gold: 100000, gem: 0, crystalStat: { kiPct: 5 }, desc: 'Ép tại Bà Hạt Mít: +5% KI mỗi viên (#442).' },
-  nr_1s: { id: 'nr_1s', name: 'Ngọc Rồng 1 Sao', slot: 'dragonball', stackable: true, icon: 419, gold: 0, gem: 300, desc: 'Thu thập đủ 7 viên để triệu hồi Rồng Thần (#14).' },
-  nr_2s: { id: 'nr_2s', name: 'Ngọc Rồng 2 Sao', slot: 'dragonball', stackable: true, icon: 420, gold: 0, gem: 180, desc: 'Thu thập đủ 7 viên để triệu hồi Rồng Thần (#15).' },
-  nr_3s: { id: 'nr_3s', name: 'Ngọc Rồng 3 Sao', slot: 'dragonball', stackable: true, icon: 421, gold: 0, gem: 90, desc: 'Thu thập đủ 7 viên để triệu hồi Rồng Thần (#16).' },
-  nr_4s: { id: 'nr_4s', name: 'Ngọc Rồng 4 Sao', slot: 'dragonball', stackable: true, icon: 422, gold: 250000, gem: 0, desc: 'Ngọc Rồng 4 Sao kỷ vật của Goku (#17).' },
-  nr_5s: { id: 'nr_5s', name: 'Ngọc Rồng 5 Sao', slot: 'dragonball', stackable: true, icon: 423, gold: 150000, gem: 0, desc: 'Thu thập đủ 7 viên để triệu hồi Rồng Thần (#18).' },
-  nr_6s: { id: 'nr_6s', name: 'Ngọc Rồng 6 Sao', slot: 'dragonball', stackable: true, icon: 424, gold: 80000, gem: 0, desc: 'Thu thập đủ 7 viên để triệu hồi Rồng Thần (#19).' },
-  nr_7s: { id: 'nr_7s', name: 'Ngọc Rồng 7 Sao', slot: 'dragonball', stackable: true, icon: 425, gold: 45000, gem: 0, desc: 'Thu thập đủ 7 viên để triệu hồi Rồng Thần (#20).' }
+  nr_1s: { id: 'nr_1s', name: 'Ngọc Rồng 1 Sao', star: 1, dragonKind: 'earth', slot: 'dragonball', stackable: true, icon: 'vatpham/vatphamgame/ngocrong/nr1s.png', gold: 0, gem: 300, desc: 'Dùng viên 1 Sao khi đủ bộ 1★–7★ tại map hợp lệ để gọi Rồng Thần.' },
+  nr_2s: { id: 'nr_2s', name: 'Ngọc Rồng 2 Sao', star: 2, dragonKind: 'earth', slot: 'dragonball', stackable: true, icon: 'vatpham/vatphamgame/ngocrong/nr2s.png', gold: 0, gem: 180, desc: 'Thu thập đủ 7 viên (bấm vào viên 1★ để gọi Rồng Thần).' },
+  nr_3s: { id: 'nr_3s', name: 'Ngọc Rồng 3 Sao', star: 3, dragonKind: 'earth', slot: 'dragonball', stackable: true, icon: 'vatpham/vatphamgame/ngocrong/nr3s.png', gold: 0, gem: 90, desc: 'Thu thập đủ 7 viên (bấm vào viên 1★ để gọi Rồng Thần).' },
+  nr_4s: { id: 'nr_4s', name: 'Ngọc Rồng 4 Sao', star: 4, dragonKind: 'earth', slot: 'dragonball', stackable: true, icon: 'vatpham/vatphamgame/ngocrong/nr4s.png', gold: 250000, gem: 0, desc: 'Ngọc Rồng 4 Sao kỷ vật của Goku (#17).' },
+  nr_5s: { id: 'nr_5s', name: 'Ngọc Rồng 5 Sao', star: 5, dragonKind: 'earth', slot: 'dragonball', stackable: true, icon: 'vatpham/vatphamgame/ngocrong/nr5s.png', gold: 150000, gem: 0, desc: 'Thu thập đủ 7 viên (bấm vào viên 1★ để gọi Rồng Thần).' },
+  nr_6s: { id: 'nr_6s', name: 'Ngọc Rồng 6 Sao', star: 6, dragonKind: 'earth', slot: 'dragonball', stackable: true, icon: 'vatpham/vatphamgame/ngocrong/nr6s.png', gold: 80000, gem: 0, desc: 'Thu thập đủ 7 viên (bấm vào viên 1★ để gọi Rồng Thần).' },
+  nr_7s: { id: 'nr_7s', name: 'Ngọc Rồng 7 Sao', star: 7, dragonKind: 'earth', slot: 'dragonball', stackable: true, icon: 'vatpham/vatphamgame/ngocrong/nr7s.png', gold: 45000, gem: 0, desc: 'Thu thập đủ 7 viên (bấm vào viên 1★ để gọi Rồng Thần).' },
+  nr_nm_1s: { id: 'nr_nm_1s', name: 'Ngọc Rồng Namek 1 Sao', star: 1, dragonKind: 'namek', slot: 'namek_ball', stackable: false, icon: 'vatpham/vatphamgame/ngocrong/2280.png', gold: 0, gem: 0, desc: 'Ngọc Namek 1★! Mang đủ 7 viên về Làng Mori gọi Porunga.' },
+  nr_nm_2s: { id: 'nr_nm_2s', name: 'Ngọc Rồng Namek 2 Sao', star: 2, dragonKind: 'namek', slot: 'namek_ball', stackable: false, icon: 'vatpham/vatphamgame/ngocrong/2281.png', gold: 0, gem: 0, desc: 'Ngọc Namek 2★! Tự động bật cờ PK & khóa Capsule.' },
+  nr_nm_3s: { id: 'nr_nm_3s', name: 'Ngọc Rồng Namek 3 Sao', star: 3, dragonKind: 'namek', slot: 'namek_ball', stackable: false, icon: 'vatpham/vatphamgame/ngocrong/2282.png', gold: 0, gem: 0, desc: 'Ngọc Namek 3★! Tự động bật cờ PK & khóa Capsule.' },
+  nr_nm_4s: { id: 'nr_nm_4s', name: 'Ngọc Rồng Namek 4 Sao', star: 4, dragonKind: 'namek', slot: 'namek_ball', stackable: false, icon: 'vatpham/vatphamgame/ngocrong/2283.png', gold: 0, gem: 0, desc: 'Ngọc Namek 4★! Tự động bật cờ PK & khóa Capsule.' },
+  nr_nm_5s: { id: 'nr_nm_5s', name: 'Ngọc Rồng Namek 5 Sao', star: 5, dragonKind: 'namek', slot: 'namek_ball', stackable: false, icon: 'vatpham/vatphamgame/ngocrong/2284.png', gold: 0, gem: 0, desc: 'Ngọc Namek 5★! Tự động bật cờ PK & khóa Capsule.' },
+  nr_nm_6s: { id: 'nr_nm_6s', name: 'Ngọc Rồng Namek 6 Sao', star: 6, dragonKind: 'namek', slot: 'namek_ball', stackable: false, icon: 'vatpham/vatphamgame/ngocrong/2285.png', gold: 0, gem: 0, desc: 'Ngọc Namek 6★! Tự động bật cờ PK & khóa Capsule.' },
+  nr_nm_7s: { id: 'nr_nm_7s', name: 'Ngọc Rồng Namek 7 Sao', star: 7, dragonKind: 'namek', slot: 'namek_ball', stackable: false, icon: 'vatpham/vatphamgame/ngocrong/2286.png', gold: 0, gem: 0, desc: 'Ngọc Namek 7★! Tự động bật cờ PK & khóa Capsule.' },
+  rada_namek: { id: 'rada_namek', name: 'Rađa Dò Ngọc Namek', slot: 'consumable', action: 'open_namek_radar', stackable: false, icon: 410, gold: 50000, gem: 0, desc: 'Dò tọa độ 7 viên Ngọc Rồng Namek rải rác khắp vũ trụ.' }
 };
 
 export const SHOP_TABS = [
@@ -356,9 +376,9 @@ export const NPC_SHOPS = {
     subtitle: 'Cải Trang, Ván Bay, Đeo Lưng & Thú Cưng Chính Hiệu',
     avt: 'nhanvat/npc/datanro/santa/avt.png',
     tabs: [
-      { key: 'ST_CAITRANG', label: 'Cải Trang', items: ['904', '1454', '1731', '1732', '1018', '1019', '1020', '1362', '1378', '1384', '629', '765', '876', '591', 'ct_gohan_beast', 'ct_broly_lssj', 'ct_black_rose', 'ct_xiao'] },
+      { key: 'ST_CAITRANG', label: 'Cải Trang', items: ['ct_black_rose', 'ct_gohan_beast', 'ct_broly_lssj', 'ct_goku_ssj_god', 'ct_ayaka', 'ct_xiao', '904', '1454', '1731', '1732', '1018', '1019', '1020', '1362', '1378', '1384', '629', '765', '876', '591'] },
       { key: 'ST_PHUKIEN', label: 'Bay & Đeo Lưng', items: ['346', '347', '348', '349', '350', '351', '733', '467', '740', '741', 'dl_kiem_vip', 'dl_canh_thien_than', 'vb_candauvan', 'vb_phuonghoang', 'aura_rong'] },
-      { key: 'ST_PET', label: 'Pet & Hợp Thể', items: ['892', '893', '942', 'pet_cho_vang', 'pet_ky_lan', '454', '921', 'trung_de_tu'] }
+      { key: 'ST_PET', label: 'Pet & Hợp Thể', items: ['pet_cho_vang', 'pet_ky_lan', 'pet_meo_den', 'pet_trau', 'pet_tuan_loc', 'pet_zinba', '892', '893', '942', '454', '921', 'trung_de_tu'] }
     ]
   },
   uron: {
@@ -368,7 +388,7 @@ export const NPC_SHOPS = {
     tabs: [
       { key: 'UR_BUA', label: 'Bùa & Hỗ Trợ', items: ['213', '214', '215', '216', '217', '381', '382', '383', '384', '298', '194', '992', '454', '921', 've_quay', 'trung_de_tu'] },
       { key: 'UR_PHALE', label: 'Pha Lê & Đá', items: ['441', '442', '443', '444', '445', '446', '447', '220', '221', '222', '223', '224'] },
-      { key: 'UR_NGOCRONG', label: 'Ngọc Rồng & Thức Ăn', items: ['17', '18', '19', '20', '663', '664', '665', '666', '667'] }
+      { key: 'UR_NGOCRONG', label: 'Ngọc Rồng & Thức Ăn', items: ['nr_1s', 'nr_2s', 'nr_3s', '17', '18', '19', '20', 'rada_namek', '663', '664', '665', '666', '667'] }
     ]
   },
   whis: {

@@ -25,6 +25,21 @@ import {
 import { TORI_ITEM_CATALOG } from './toriData';
 import { sound } from './audio';
 import { fetchLeaderboard, saveCharacterData, sendChatMessage } from '../services/supabase';
+import {
+  EARTH_SHENRON_ALLOWED_MAP_IDS,
+  NAMEK_SUMMON_MAP_ID,
+  EARTH_WISHES,
+  NAMEK_WISHES
+} from './shenronData';
+import {
+  fetchNamekBalls,
+  requestEarthDragonSummon,
+  requestEarthDragonWish,
+  requestExpireDragon,
+  requestNamekDragonSummon,
+  requestNamekDragonWish,
+  formatCountdownSec
+} from '../services/shenronService';
 
 export const JOYSTICK_CX = 100;
 export const JOYSTICK_CY = 100;
@@ -109,9 +124,14 @@ export class NroHudRenderer {
     this.chatMode = 'CHAT'; // 'CHAT' | 'GIFTCODE'
     this.chatInputText = '';
 
-    // Trạng thái Rồng Thần 9 khúc (HUDRongThan)
+    // Trạng thái Rồng Thần 9 khúc (HUDRongThan + Trái Đất / Namek Server Sync)
     this.shenronActive = false;
+    this.shenronType = 'earth'; // 'earth' | 'namek'
+    this.shenronState = null;
+    this.shenronError = null;
+    this._shenronBusy = false;
     this.shenronTimer = 0;
+    this.activeTrade = false;
 
     // Bảng xếp hạng từ Supabase
     this.leaderboardRows = [];
@@ -131,7 +151,9 @@ export class NroHudRenderer {
     this.activePanel = null;
     this.npcDialog = null;
     this.chatOpen = false;
-    this.shenronActive = false;
+    if (!this.shenronActive) {
+      this.shenronError = null;
+    }
     this.selectedBagIdx = -1;
     this.selectedEquipSlot = null;
     if (this.engine.onTextInputToggle) {
@@ -140,14 +162,16 @@ export class NroHudRenderer {
   }
 
   isBlockingWorldClick() {
+    const isSummoner = this.shenronActive && this.shenronState?.summoner_name === this.engine.player?.name;
     return Boolean(
       this.npcDialog ||
-      this.shenronActive ||
+      isSummoner ||
       this.chatOpen ||
       this.activePanel === 'GACHA' ||
       this.activePanel === 'LEADERBOARD' ||
       this.activePanel === 'WORLD_MAP' ||
-      this.activePanel === 'DATANRO_WIKI'
+      this.activePanel === 'DATANRO_WIKI' ||
+      this.activePanel === 'NAMEK_RADAR'
     );
   }
 
@@ -380,6 +404,17 @@ export class NroHudRenderer {
 
     if (this.shenronActive) {
       this.shenronTimer += dt;
+      if (this.shenronState?.expires_at && Date.now() > Date.parse(this.shenronState.expires_at) && !this._shenronBusy) {
+        this._shenronBusy = true;
+        const expiredType = this.shenronType;
+        this.shenronActive = false;
+        this.shenronState = null;
+        this.shenronError = null;
+        this.pushBanner('Hết thời gian 5 phút ước nguyện! Rồng Thần đã tan biến (không hoàn lại ngọc).', '#fca5a5');
+        requestExpireDragon(expiredType).finally(() => {
+          this._shenronBusy = false;
+        });
+      }
     }
 
     if (this.gachaSpinning) {
@@ -1336,79 +1371,241 @@ export class NroHudRenderer {
     this.pushBanner(`Chúc mừng! Bạn quay trúng [${def.name}]!`, '#fde047');
   }
 
-  // ==================== GỌI RỒNG THẦN 9 KHÚC (HUDRongThan.java) ====================
-  trySummonShenron() {
+  // ==================== GỌI RỒNG THẦN TRÁI ĐẤT & NAMEK (SERVER TRANSACTION + 9 KHÚC) ====================
+  syncGlobalDragonState(dragonType, row) {
     const p = this.engine.player;
+    if (!p || !row) return;
+    const isActivePhase = row.status === 'SUMMONING' || row.status === 'WAITING_WISH';
+    const notExpired = !row.expires_at || Date.now() <= Date.parse(row.expires_at);
+    const sameScene = row.map_id === this.engine.currentMapId && (row.zone_id || 1) === (this.engine.zoneId || 1);
+
+    if (isActivePhase && notExpired && sameScene) {
+      const wasActive = this.shenronActive && this.shenronType === dragonType && this.shenronState?.summoner_name === row.summoner_name;
+      this.shenronType = dragonType;
+      this.shenronState = row;
+      this.shenronActive = true;
+      if (!wasActive) {
+        this.shenronTimer = 0;
+        this.shenronError = null;
+        sound.playSuperSaiyan();
+        if (row.summoner_name !== p.name) {
+          this.pushBanner(`⚡ [${row.summoner_name}] đã triệu hồi Rồng Thần tại khu vực này!`, '#fde047');
+        }
+      }
+      return;
+    }
+
+    if (isActivePhase && !notExpired) {
+      requestExpireDragon(dragonType).catch(() => {});
+    }
+
+    if (this.shenronActive && this.shenronType === dragonType) {
+      this.shenronActive = false;
+      this.shenronState = null;
+      this.shenronError = null;
+    }
+  }
+
+  async trySummonShenron(clickedItem = null) {
+    if (this._shenronBusy) return false;
+    const p = this.engine.player;
+    const e = this.engine;
+
+    // 1a. Nếu bấm trực tiếp từ túi đồ -> BẮT BUỘC thao tác kích hoạt trên viên 1 Sao!
+    if (clickedItem && clickedItem.id !== 'nr_1s' && String(clickedItem.id) !== '14') {
+      this.pushBanner('Chỉ có thể kích hoạt gọi Rồng Thần trực tiếp từ [Ngọc Rồng 1 Sao]!', '#fca5a5');
+      return false;
+    }
+
+    // 1b. Kiểm tra đủ 7 viên Ngọc Rồng Trái Đất (1★–7★)
     const missing = [];
     for (let s = 1; s <= 7; s++) {
       const altId = String(13 + s);
-      const has = p.bag.some((it) => it && (it.id === `nr_${s}s` || it.id === altId));
+      const has = p.bag.some((it) => it && (it.id === `nr_${s}s` || String(it.id) === altId));
       if (!has) missing.push(`${s} Sao`);
     }
     if (missing.length > 0) {
-      this.pushBanner(`Chưa đủ 7 Viên Ngọc Rồng! Còn thiếu: ${missing.join(', ')}`, '#fca5a5');
+      this.pushBanner(`Chưa đủ 7 Viên Ngọc Rồng (1★–7★)! Còn thiếu: ${missing.join(', ')}`, '#fca5a5');
       return false;
     }
-    // Trừ 7 viên Ngọc Rồng
-    for (let s = 1; s <= 7; s++) {
-      const altId = String(13 + s);
-      const idx = p.bag.findIndex((it) => it && (it.id === `nr_${s}s` || it.id === altId));
-      if (idx >= 0) {
-        if ((p.bag[idx].qty || 1) > 1) p.bag[idx].qty -= 1;
-        else p.bag.splice(idx, 1);
-      }
+
+    // 2. Kiểm tra Bản đồ hợp lệ (Map Whitelist ngoài trời)
+    if (!EARTH_SHENRON_ALLOWED_MAP_IDS.includes(e.currentMapId)) {
+      this.pushBanner('Không thể gọi Rồng ở đây! Chỉ gọi được tại Làng Aru/Mori/Kakarot, Vách Núi hoặc Đảo Kame.', '#fca5a5');
+      return false;
     }
-    this.popupOpen = false;
-    this.activePanel = null;
-    this.shenronActive = true;
-    this.shenronTimer = 0;
-    sound.playSuperSaiyan();
-    return true;
+
+    // 3. Kiểm tra Trạng thái nhân vật (Còn sống, đứng mặt đất, không bay, không Trade, không bị khống chế)
+    if (p.hp <= 0) {
+      this.pushBanner('Nhân vật đã kiệt sức, không thể gọi Rồng Thần!', '#fca5a5');
+      return false;
+    }
+    if (!p.onGround || p.isFlying) {
+      this.pushBanner('Phải đứng vững trên mặt đất (không đang bay lơ lửng) mới gọi được Rồng Thần!', '#fca5a5');
+      return false;
+    }
+    if (this.activeTrade) {
+      this.pushBanner('Hãy đóng giao dịch trước khi gọi Rồng Thần!', '#fca5a5');
+      return false;
+    }
+    if (p.stunTimer > 0 || p.sleepTimer > 0 || p.socolaTimer > 0 || p.bindTimer > 0) {
+      this.pushBanner('Đang bị khống chế, không thể triệu hồi Rồng Thần!', '#fca5a5');
+      return false;
+    }
+
+    // 4. Khóa nguyên tử + Kiểm tra Global Cooldown trên Server
+    this._shenronBusy = true;
+    try {
+      const res = await requestEarthDragonSummon(p.name, e.currentMapId, e.zoneId || 1);
+      if (!res?.ok) {
+        this.pushBanner(res?.error || 'Không thể triệu hồi Rồng Thần lúc này!', '#fca5a5');
+        return false;
+      }
+
+      // Trừ ngay 7 viên Ngọc (1★–7★) ngay khi lock server thành công
+      for (let s = 1; s <= 7; s++) {
+        const altId = String(13 + s);
+        const idx = p.bag.findIndex((it) => it && (it.id === `nr_${s}s` || String(it.id) === altId));
+        if (idx >= 0) {
+          if ((p.bag[idx].qty || 1) > 1) p.bag[idx].qty -= 1;
+          else p.bag.splice(idx, 1);
+        }
+      }
+      saveCharacterData(p);
+
+      this.popupOpen = false;
+      this.activePanel = null;
+      this.npcDialog = null;
+      this.shenronType = 'earth';
+      this.shenronState = res.state;
+      this.shenronError = null;
+      this.shenronActive = true;
+      this.shenronTimer = 0;
+      this.engine.dragonSyncState.earth = res.state;
+      sound.playSuperSaiyan();
+      return true;
+    } finally {
+      this._shenronBusy = false;
+    }
   }
 
-  grantShenronWish(wishIdx) {
+  async trySummonNamekShenron(clickedItem = null) {
+    if (this._shenronBusy) return false;
     const p = this.engine.player;
-    if (wishIdx === 0) {
-      p.power += 500000;
-      p.potential += 500000;
-      p.baseAttack += 350;
-      p.baseMaxHp += 5000;
-      this.pushBanner('Rồng Thần ban ước: +500.000 Sức Mạnh & Tiềm Năng, +350 Sức Đánh, +5000 HP!', '#fde047');
-    } else if (wishIdx === 1) {
-      p.gold += 2000000;
-      p.gem += 500;
-      this.pushBanner('Rồng Thần ban ước: +2.000.000 Vàng & +500 Ngọc Xanh!', '#fde047');
-    } else if (wishIdx === 2) {
-      this.engine.addItemToBag('ao_huy_diet');
-      this.engine.addItemToBag('quan_huy_diet');
-      this.engine.addItemToBag('gang_huy_diet');
-      this.pushBanner('Rồng Thần ban ước: Trọn bộ Trang Bị Thần Hủy Diệt Beerus!', '#fde047');
-    } else if (wishIdx === 3) {
-      this.engine.addItemToBag('ct_black_rose');
-      this.engine.addItemToBag('vb_phuonghoang');
-      this.pushBanner('Rồng Thần ban ước: Cải Trang Black Goku Rosé & Phượng Hoàng Lửa!', '#fde047');
-    } else if (wishIdx === 4) {
-      this.engine.unlockDetu(true);
-      this.engine.addItemToBag('bong_tai_c2');
-      this.pushBanner('Rồng Thần ban ước: Đệ Tử Thần Cấp & Bông Tai Porata Cấp 2!', '#fde047');
+    const e = this.engine;
+
+    if (e.currentMapId !== NAMEK_SUMMON_MAP_ID) {
+      this.pushBanner('Rồng Thần Namek (Porunga) chỉ có thể triệu hồi tại Làng Mori (Namếc)!', '#fca5a5');
+      return false;
     }
-    this.engine.recalcStats();
-    p.hp = p.maxHp;
-    p.ki = p.maxKi;
-    this.engine.advanceQuestEvent('shenron', 'shenron', 1);
-    sound.playHeal();
-    this.shenronActive = false;
+    if (!p.onGround || p.isFlying || p.hp <= 0) {
+      this.pushBanner('Cần đứng trên mặt đất tại Làng Mori để triệu hồi Rồng Namek!', '#fca5a5');
+      return false;
+    }
+
+    const missing = [];
+    for (let s = 1; s <= 7; s++) {
+      const has = p.bag.some((it) => it && it.id === `nr_nm_${s}s`);
+      if (!has) missing.push(`${s}★`);
+    }
+    if (missing.length > 0) {
+      this.pushBanner(`Chưa đủ 7 viên Ngọc Namek tại Làng Mori! Thiếu: ${missing.join(', ')}`, '#fca5a5');
+      return false;
+    }
+
+    this._shenronBusy = true;
+    try {
+      const res = await requestNamekDragonSummon(p.name, e.currentMapId, e.zoneId || 1);
+      if (!res?.ok) {
+        this.pushBanner(res?.error || 'Chưa thể gọi Rồng Namek lúc này!', '#fca5a5');
+        return false;
+      }
+
+      p.bag = p.bag.filter((it) => ITEM_CATALOG[it?.id]?.slot !== 'namek_ball');
+      saveCharacterData(p);
+      e._syncShenronFromServer();
+
+      this.popupOpen = false;
+      this.activePanel = null;
+      this.npcDialog = null;
+      this.shenronType = 'namek';
+      this.shenronState = res.state || { dragon_type: 'namek', status: 'WAITING_WISH', summoner_name: p.name, map_id: e.currentMapId, zone_id: e.zoneId || 1, expires_at: new Date(Date.now() + 300000).toISOString() };
+      this.shenronError = null;
+      this.shenronActive = true;
+      this.shenronTimer = 0;
+      sound.playSuperSaiyan();
+      return true;
+    } finally {
+      this._shenronBusy = false;
+    }
+  }
+
+  async grantShenronWish(wishCfg) {
+    if (this._shenronBusy || !wishCfg) return;
+    const p = this.engine.player;
+    const isSummoner = !this.shenronState || this.shenronState.summoner_name === p.name;
+    if (!isSummoner) {
+      this.pushBanner('Chỉ người triệu hồi mới được phép chọn điều ước!', '#fca5a5');
+      return;
+    }
+
+    // 1. Kiểm tra điều kiện riêng của điều ước -> Nếu không đạt, GIỮ NGUYÊN RỒNG để chọn lại!
+    const check = wishCfg.validate ? wishCfg.validate(p, this.engine) : { ok: true };
+    if (!check.ok) {
+      sound.playPunch();
+      this.shenronError = check.error;
+      this.pushBanner(check.error, '#fca5a5');
+      return;
+    }
+
+    this._shenronBusy = true;
+    try {
+      const srvRes = this.shenronType === 'namek'
+        ? await requestNamekDragonWish(p.name, wishCfg.id)
+        : await requestEarthDragonWish(p.name, wishCfg.id);
+
+      if (!srvRes?.ok) {
+        this.shenronError = srvRes?.error || 'Không thể thực hiện điều ước này!';
+        this.pushBanner(this.shenronError, '#fca5a5');
+        if (srvRes?.code === 'NOT_ACTIVE' || srvRes?.code === 'EXPIRED') {
+          this.shenronActive = false;
+          this.shenronState = null;
+        }
+        return;
+      }
+
+      const resultMsg = wishCfg.apply(p, this.engine);
+      this.engine.recalcStats();
+      p.hp = p.maxHp;
+      p.ki = p.maxKi;
+      this.engine.advanceQuestEvent('shenron', 'shenron', 1);
+      saveCharacterData(p);
+
+      sound.playHeal();
+      this.shenronActive = false;
+      this.shenronState = null;
+      this.shenronError = null;
+      this.pushBanner(`${resultMsg} — Rồng Thần: "Hẹn gặp lại sau 30 phút!"`, '#fde047');
+    } finally {
+      this._shenronBusy = false;
+    }
   }
 
   // ==================== VẼ TOÀN BỘ GIAO DIỆN HUD ====================
   render(ctx) {
     this.hitCount = 0;
 
-    // Nếu đang gọi Rồng Thần thì ưu tiên vẽ màn hình Rồng Thần huyền thoại
-    if (this.shenronActive) {
-      this.renderShenron(ctx);
+    // Nếu đang có Rồng Thần xuất hiện ở map/khu này:
+    // - Người triệu hồi mở full màn hình Chọn Điều Ước
+    // - Người chơi khác trong cùng map/khu thấy bầu trời tối + sấm sét + Rồng Thần 9 khúc bay trên trời!
+    const isSummoner = this.shenronActive && (!this.shenronState?.summoner_name || this.shenronState.summoner_name === this.engine.player?.name);
+    if (this.shenronActive && isSummoner) {
+      this.renderShenron(ctx, true);
       this.renderBanners(ctx);
       return;
+    }
+    if (this.shenronActive && !isSummoner) {
+      this.renderShenron(ctx, false);
     }
 
     this.renderTopLeftScouter(ctx);
@@ -1448,6 +1645,8 @@ export class NroHudRenderer {
       this.renderWorldMapModal(ctx);
     } else if (this.activePanel === 'DATANRO_WIKI') {
       this.renderDataNroWikiModal(ctx);
+    } else if (this.activePanel === 'NAMEK_RADAR') {
+      this.renderNamekRadarModal(ctx);
     }
 
     if (this.npcDialog) {
@@ -2077,6 +2276,16 @@ export class NroHudRenderer {
           return;
         }
         this.selectedEquipSlot = null;
+        if (this.selectedBagIdx === idx && this.activePanel !== 'CHEST') {
+          const clickedDef = ITEM_CATALOG[item.id];
+          if (clickedDef?.slot === 'dragonball') {
+            this.trySummonShenron(item, idx);
+          } else {
+            this.engine.useOrEquipBagItem(idx);
+            this.selectedBagIdx = -1;
+          }
+          return;
+        }
         this.selectedBagIdx = idx;
       });
     }
@@ -2087,12 +2296,27 @@ export class NroHudRenderer {
       const def = ITEM_CATALOG[bagItem.id];
       if (def) {
         this.fillRectGdx(ctx, 18, 16, 319, 36, '#cbb396', '#78350f', 1.5);
-        this.drawText(ctx, def.name, 26, 37, { size: 10, color: '#78350f', bold: true });
-        this.drawText(ctx, def.desc.slice(0, 42), 26, 22, { size: 8.5, color: '#292524', bold: false });
+        this.drawText(ctx, def.name.slice(0, 30), 26, 37, { size: 10, color: '#78350f', bold: true });
+        const stParts = [];
+        if (def.stats) {
+          if (def.stats.atkPct) stParts.push(`+${def.stats.atkPct}% SĐ`);
+          if (def.stats.hpPct) stParts.push(`+${def.stats.hpPct}% HP`);
+          if (def.stats.kiPct) stParts.push(`+${def.stats.kiPct}% KI`);
+          if (def.stats.attack) stParts.push(`+${formatNroNum(def.stats.attack)} SĐ`);
+          if (def.stats.maxHp || def.stats.hp) stParts.push(`+${formatNroNum(def.stats.maxHp || def.stats.hp)} HP`);
+          if (def.stats.maxKi || def.stats.ki) stParts.push(`+${formatNroNum(def.stats.maxKi || def.stats.ki)} KI`);
+          if (def.stats.defense) stParts.push(`+${formatNroNum(def.stats.defense)} Giáp`);
+          if (def.stats.crit) stParts.push(`+${def.stats.crit}% CM`);
+          if (def.stats.tnsmPct) stParts.push(`+${def.stats.tnsmPct}% TN`);
+          if (def.stats.speedPct) stParts.push(`+${def.stats.speedPct}% Tốc`);
+        }
+        const subInfo = stParts.length > 0 ? stParts.slice(0, 3).join(' • ') : def.desc.slice(0, 40);
+        this.drawText(ctx, subInfo, 26, 22, { size: 8.5, color: stParts.length > 0 ? '#14532d' : '#292524', bold: stParts.length > 0 });
 
-        const actionLabel = def.slot === 'dragonball'
+        const isGear = ['ao', 'quan', 'gang', 'giay', 'rada', 'caitrang', 'vanbay', 'deolung', 'pet', 'aura'].includes(def.slot);
+        const actionLabel = (def.slot === 'dragonball' || def.slot === 'namek_ball')
           ? 'Gọi Rồng'
-          : (this.activePanel === 'CHEST' ? 'Cất Rương' : 'Sử Dụng');
+          : (this.activePanel === 'CHEST' ? 'Cất Rương' : (isGear ? 'Trang Bị' : 'Sử Dụng'));
 
         this.drawTex(ctx, 'hud/giaodientrong/nutchucnangclick.png', 252, 20, 80, 28);
         this.drawText(ctx, actionLabel, 292, 30, { size: 9.5, color: '#14532d', bold: true, align: 'center' });
@@ -2103,7 +2327,7 @@ export class NroHudRenderer {
             this.selectedBagIdx = -1;
             this.pushBanner(`Đã cất [${def.name}] vào Rương Đồ!`, '#15803d');
           } else if (def.slot === 'dragonball') {
-            this.trySummonShenron();
+            this.trySummonShenron(bagItem, this.selectedBagIdx);
           } else {
             this.engine.useOrEquipBagItem(this.selectedBagIdx);
             this.selectedBagIdx = -1;
@@ -2400,6 +2624,10 @@ export class NroHudRenderer {
           size: 9.2, color: isCur ? '#14532d' : '#451a03', bold: true, align: 'center'
         });
         this.addHit(`teleport_map_${m.id}`, mx, my, 152, 32, () => {
+          if (this.engine.isCarryingNamekBall()) {
+            this.pushBanner('Đang giữ Ngọc Rồng Namek! Bị khóa Capsule bay nhanh, phải đi bộ qua map!', '#fca5a5');
+            return;
+          }
           if (!isCur) {
             this.popupOpen = false;
             this.engine.changeMap(m.id, m.defaultSpawn.x, m.defaultSpawn.y);
@@ -2442,6 +2670,10 @@ export class NroHudRenderer {
       {
         label: 'Viên Capsule Bay',
         onClick: () => {
+          if (this.engine.isCarryingNamekBall()) {
+            this.pushBanner('Đang giữ Ngọc Rồng Namek! Khóa Capsule bay nhanh, buộc phải đi bộ qua cổng map!', '#fca5a5');
+            return;
+          }
           this.functionSubView = 'capsule';
         }
       },
@@ -2470,6 +2702,14 @@ export class NroHudRenderer {
         }
       },
       {
+        label: 'Rađa Ngọc Namek',
+        onClick: () => {
+          this.popupOpen = false;
+          this.activePanel = 'NAMEK_RADAR';
+          fetchNamekBalls().then((rows) => { if (rows) this.engine.namekBalls = rows; }).catch(() => {});
+        }
+      },
+      {
         label: 'Từ Điển DataNRO',
         onClick: () => {
           this.popupOpen = false;
@@ -2482,13 +2722,6 @@ export class NroHudRenderer {
         onClick: () => {
           saveCharacterData(p);
           if (this.engine.onReturnToMenu) this.engine.onReturnToMenu();
-        }
-      },
-      {
-        label: 'Lưu Dữ Liệu',
-        onClick: () => {
-          saveCharacterData(p);
-          this.pushBanner('Đã lưu dữ liệu nhân vật lên Supabase Cloud thành công!', '#15803d');
         }
       }
     ];
@@ -3118,88 +3351,174 @@ export class NroHudRenderer {
     });
   }
 
+  // ==================== RAĐA DÒ NGỌC RỒNG NAMEK ====================
+  renderNamekRadarModal(ctx) {
+    this.fillRectGdx(ctx, 0, 0, this.vw, this.vh, 'rgba(0,0,0,0.68)', null);
+    const mw = Math.min(720, this.vw - 40);
+    const mh = 430;
+    const mx = (this.vw - mw) / 2;
+    const my = 92;
+
+    this.fillRectGdx(ctx, mx, my, mw, mh, '#0f172a', '#22c55e', 3);
+    this.fillRectGdx(ctx, mx + 6, my + 6, mw - 12, mh - 12, '#022c22', '#15803d', 1.5);
+    this.drawText(ctx, 'RAĐA DÒ 7 VIÊN NGỌC RỒNG NAMEK (PORUNGA)', mx + mw / 2, my + mh - 32, {
+      size: 13.5, color: '#86efac', align: 'center'
+    });
+    this.drawText(ctx, 'Thu thập đủ 7 viên mang về Làng Mori để triệu hồi Rồng Thần Namek!', mx + mw / 2, my + mh - 50, {
+      size: 10, color: '#bbf7d0', align: 'center'
+    });
+
+    this.drawTex(ctx, 'hud/giaodientrong/nutX.png', mx + mw - 38, my + mh - 38, 28, 28);
+    this.addHit('radar_close', mx + mw - 42, my + mh - 42, 38, 38, () => {
+      this.activePanel = null;
+    });
+
+    const balls = Array.isArray(this.engine.namekBalls) ? this.engine.namekBalls : [];
+    const p = this.engine.player;
+    for (let i = 0; i < 7; i++) {
+      const b = balls.find((x) => x.ball_star === i + 1) || { ball_star: i + 1, map_id: 20, pos_x: 420, holder_name: null };
+      const ry = my + mh - 102 - i * 44;
+      const mName = MAPS_CONFIG[b.map_id]?.name || `Map #${b.map_id}`;
+      const isMine = b.holder_name && b.holder_name === p.name;
+      const isHere = !b.holder_name && b.map_id === this.engine.currentMapId;
+
+      this.fillRectGdx(ctx, mx + 22, ry, mw - 44, 38, isMine ? 'rgba(21,128,61,0.45)' : 'rgba(15,23,42,0.85)', isHere ? '#facc15' : '#166534', 1.5);
+      this.drawTex(ctx, `vatpham/vatphamgame/ngocrong/${2280 + i}.png`, mx + 30, ry + 5, 28, 28);
+      this.drawText(ctx, `Viên ${i + 1}★ Namek`, mx + 68, ry + 14, { size: 11, color: '#fde047' });
+
+      if (b.holder_name) {
+        this.drawText(
+          ctx,
+          isMine ? '✔ Bạn đang mang trên người!' : `🚩 Đang giữ bởi: ${b.holder_name}`,
+          mx + 220,
+          ry + 14,
+          { size: 10.5, color: isMine ? '#4ade80' : '#fca5a5' }
+        );
+      } else {
+        const dist = isHere ? Math.round(Math.abs((b.pos_x || 420) - p.x) / 12) : null;
+        const statusStr = isHere
+          ? `★ Đang ở map này! Cách ${dist}m (${(b.pos_x || 420) >= p.x ? 'Phải ►' : '◄ Trái'})`
+          : `Vị trí: ${mName}`;
+        this.drawText(ctx, statusStr, mx + 220, ry + 14, { size: 10.5, color: isHere ? '#fde047' : '#e2e8f0' });
+      }
+    }
+
+    this.drawTex(ctx, 'hud/giaodientrong/nutchucnangclick.png', mx + mw / 2 - 76, my + 12, 152, 32);
+    this.drawText(ctx, 'Quét Lại Rađa', mx + mw / 2, my + 23, { size: 10.5, color: '#14532d', align: 'center' });
+    this.addHit('radar_refresh', mx + mw / 2 - 76, my + 12, 152, 32, () => {
+      fetchNamekBalls().then((rows) => {
+        if (rows) this.engine.namekBalls = rows;
+        this.pushBanner('Đã làm mới tọa độ 7 viên Ngọc Rồng Namek!', '#86efac');
+      });
+    });
+  }
+
   // ==================== RỒNG THẦN 9 KHÚC HUYỀN THOẠI CHUẨN HUDRongThan.java ====================
-  renderShenron(ctx) {
-    // Bầu trời tối sầm sấm chớp
-    this.fillRectGdx(ctx, 0, 0, this.vw, this.vh, 'rgba(5, 8, 20, 0.86)', null);
+  renderShenron(ctx, isSummoner = true) {
+    const isNamek = this.shenronType === 'namek';
+    // Bầu trời tối sầm sấm chớp toàn khu vực
+    this.fillRectGdx(ctx, 0, 0, this.vw, this.vh, isSummoner ? 'rgba(5, 8, 20, 0.88)' : 'rgba(5, 8, 20, 0.62)', null);
 
     const t = this.shenronTimer;
     const lightningIdx = (Math.floor(t * 10) % 5) + 1;
     this.drawTex(ctx, `hieuung/hieuunggame/rong_than/set_${lightningIdx}.png`, 130, 250, 210, 320);
     this.drawTex(ctx, `hieuung/hieuunggame/rong_than/set_${((lightningIdx + 2) % 5) + 1}.png`, this.vw - 330, 240, 210, 330);
 
-    // Ghép 9 khúc Rồng Thần theo ĐÚNG công thức toạ độ pixel của HUDRongThan.java (dòng 256-267)
+    // Ghép 9 khúc Rồng Thần theo ĐÚNG công thức toạ độ pixel của HUDRongThan.java (Trái Đất: r1..9, Namek: rd1..9)
+    const pref = isNamek ? 'rd' : 'r';
     const rImgs = [];
     for (let i = 1; i <= 9; i++) {
-      rImgs.push(assets.tex(`hieuung/hieuunggame/rong_than/r${i}.png`));
+      rImgs.push(assets.tex(`hieuung/hieuunggame/rong_than/${pref}${i}.png`));
     }
     const luaIdx = (Math.floor(t * 8) % 2) + 1;
-    const luaImg = assets.tex(`hieuung/hieuunggame/rong_than/lua_${luaIdx}.png`);
+    const luaPath = isNamek
+      ? `hieuung/hieuunggame/rong_than/lua_den_${luaIdx}.png`
+      : `hieuung/hieuunggame/rong_than/lua_${luaIdx}.png`;
+    const luaImg = assets.tex(luaPath);
 
     if (rImgs.every(Boolean)) {
-      const s = 1.45; // Tỉ lệ hiển thị vừa khít khung phía trên hộp thoại
-      const k = s / 2; // Hệ số quy đổi từ 2.0f của bản gốc
+      const s = isSummoner ? 1.45 : 1.15;
+      const k = s / 2;
       const daoDong = Math.sin(t * 3.2) * 2.5;
       const w = rImgs.map((im) => im.naturalWidth * s);
       const h = rImgs.map((im) => im.naturalHeight * s);
 
       const baseX = this.vw / 2 + 18;
-      const baseY = 198;
+      const baseY = isSummoner ? 210 : 250;
 
-      // Thứ tự vẽ chuẩn HUDRongThan.java: r8 -> r7 -> r6 -> r9 -> r3 -> r4 -> r2 -> r1 -> r5 -> lua
-      this.drawTex(ctx, 'hieuung/hieuunggame/rong_than/r8.png', baseX, baseY, w[7], h[7]);
-      this.drawTex(ctx, 'hieuung/hieuunggame/rong_than/r7.png', baseX - 75 * k, baseY + h[7] - 10 * k + daoDong, w[6], h[6]);
-      this.drawTex(ctx, 'hieuung/hieuunggame/rong_than/r6.png', baseX - 78 * k, baseY + h[7] + h[6] - 18 * k, w[5], h[5]);
-      this.drawTex(ctx, 'hieuung/hieuunggame/rong_than/r9.png', baseX - 5 * k, baseY + h[7] + h[6] - 18 * k + daoDong * 1.1, w[8], h[8]);
-      this.drawTex(ctx, 'hieuung/hieuunggame/rong_than/r3.png', baseX - 78 * k, baseY + h[7] + h[6] + h[5] - 26 * k, w[2], h[2]);
-      this.drawTex(ctx, 'hieuung/hieuunggame/rong_than/r4.png', baseX + 25 * k, baseY + h[7] + h[6] + h[5] + h[2] - 26 * k, w[3], h[3]);
-      this.drawTex(ctx, 'hieuung/hieuunggame/rong_than/r2.png', baseX - 147 * k, baseY + h[7] + h[6] + h[5] - 20 * k + daoDong * 0.8, w[1], h[1]);
-      this.drawTex(ctx, 'hieuung/hieuunggame/rong_than/r1.png', baseX - 75 * k, baseY + h[7] + h[6] + h[5] + h[2] - 50 * k + daoDong * 1.2, w[0], h[0]);
-      this.drawTex(ctx, 'hieuung/hieuunggame/rong_than/r5.png', baseX - 5 * k, baseY + h[7] + h[6] - 10 * k + daoDong * 0.7, w[4], h[4]);
+      this.drawTex(ctx, `hieuung/hieuunggame/rong_than/${pref}8.png`, baseX, baseY, w[7], h[7]);
+      this.drawTex(ctx, `hieuung/hieuunggame/rong_than/${pref}7.png`, baseX - 75 * k, baseY + h[7] - 10 * k + daoDong, w[6], h[6]);
+      this.drawTex(ctx, `hieuung/hieuunggame/rong_than/${pref}6.png`, baseX - 78 * k, baseY + h[7] + h[6] - 18 * k, w[5], h[5]);
+      this.drawTex(ctx, `hieuung/hieuunggame/rong_than/${pref}9.png`, baseX - 5 * k, baseY + h[7] + h[6] - 18 * k + daoDong * 1.1, w[8], h[8]);
+      this.drawTex(ctx, `hieuung/hieuunggame/rong_than/${pref}3.png`, baseX - 78 * k, baseY + h[7] + h[6] + h[5] - 26 * k, w[2], h[2]);
+      this.drawTex(ctx, `hieuung/hieuunggame/rong_than/${pref}4.png`, baseX + 25 * k, baseY + h[7] + h[6] + h[5] + h[2] - 26 * k, w[3], h[3]);
+      this.drawTex(ctx, `hieuung/hieuunggame/rong_than/${pref}2.png`, baseX - 147 * k, baseY + h[7] + h[6] + h[5] - 20 * k + daoDong * 0.8, w[1], h[1]);
+      this.drawTex(ctx, `hieuung/hieuunggame/rong_than/${pref}1.png`, baseX - 75 * k, baseY + h[7] + h[6] + h[5] + h[2] - 50 * k + daoDong * 1.2, w[0], h[0]);
+      this.drawTex(ctx, `hieuung/hieuunggame/rong_than/${pref}5.png`, baseX - 5 * k, baseY + h[7] + h[6] - 10 * k + daoDong * 0.7, w[4], h[4]);
 
       if (luaImg) {
-        this.drawTex(ctx, `hieuung/hieuunggame/rong_than/lua_${luaIdx}.png`, baseX - 8 * k, baseY - 6, luaImg.naturalWidth * s, luaImg.naturalHeight * s);
+        this.drawTex(ctx, luaPath, baseX - 8 * k, baseY - 6, luaImg.naturalWidth * s, luaImg.naturalHeight * s);
       }
     }
 
-    // Khung thoại trắng viền đen chuẩn HUDRongThan.java
-    const boxW = Math.min(594, this.vw - 40);
-    const boxH = 74;
+    const remSec = this.shenronState?.expires_at
+      ? Math.max(0, Math.ceil((Date.parse(this.shenronState.expires_at) - Date.now()) / 1000))
+      : 300;
+    const remStr = formatCountdownSec(remSec);
+
+    if (!isSummoner) {
+      this.drawText(
+        ctx,
+        `⚡ [${this.shenronState?.summoner_name || 'Chiến binh'}] đang ước nguyện cùng ${isNamek ? 'Rồng Thần Namek' : 'Rồng Thần'} (${remStr})`,
+        this.vw / 2,
+        this.vh - 54,
+        { size: 12.5, color: '#fde047', align: 'center' }
+      );
+      return;
+    }
+
+    // Khung thoại trắng viền đen chuẩn HUDRongThan.java (chỉ hiển thị cho người triệu hồi)
+    const boxW = Math.min(736, this.vw - 36);
+    const boxH = this.shenronError ? 82 : 66;
     const boxX = (this.vw - boxW) / 2;
     const boxY = 122;
     this.fillRectGdx(ctx, boxX, boxY, boxW, boxH, '#ffffff', '#000000', 2.5);
     this.drawWrappedText(
       ctx,
-      'Ta sẽ ban cho ngươi một điều ước, hãy suy nghĩ thật kỹ trước khi quyết định chọn 1 trong 5 điều ước bên dưới!',
+      `${isNamek ? 'Rồng Thần Namek (Porunga)' : 'Rồng Thần Trái Đất'}: Hãy chọn 1 điều ước của ngươi! (Thời gian còn lại: ${remStr})`,
       this.vw / 2,
-      boxY + 50,
-      boxW - 48,
-      20,
+      boxY + boxH - 22,
+      boxW - 44,
+      18,
       { size: 12, color: '#111827', stroke: null, strokeWidth: 0, align: 'center' }
     );
+    if (this.shenronError) {
+      this.drawText(ctx, `⚠ ${this.shenronError}`, this.vw / 2, boxY + 12, {
+        size: 10.5, color: '#dc2626', stroke: null, strokeWidth: 0, align: 'center'
+      });
+    }
 
-    const wishes = [
-      '+500K Sức Mạnh & Tiềm Năng',
-      'Giàu Có +2Tr Vàng & 500 Ngọc',
-      'Trọn Bộ Hủy Diệt Beerus',
-      'Cải Trang Black Rosé & Phượng Hoàng',
-      'Sở Hữu Đệ Tử & Bông Tai C2'
-    ];
-
-    // 5 nút nutvuong.png chuẩn HUDRongThan.java căn giữa theo this.vw
-    const wBtnW = 114;
+    const wishes = isNamek ? NAMEK_WISHES : EARTH_WISHES;
+    const wBtnW = Math.min(118, Math.floor((this.vw - 36) / wishes.length) - 6);
     const wGap = 6;
     const totalWishesW = wishes.length * wBtnW + (wishes.length - 1) * wGap;
     const startWishX = (this.vw - totalWishesW) / 2;
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < wishes.length; i++) {
+      const wCfg = wishes[i];
       const bx = startWishX + i * (wBtnW + wGap);
-      const by = 5;
-      this.drawTex(ctx, 'hud/giaodientrong/nutvuong.png', bx, by, wBtnW, 114);
-      this.drawWrappedText(ctx, wishes[i], bx + 57, by + 68, 96, 15, {
-        size: 10.5, color: '#532905', stroke: '#fef3c7', strokeWidth: 2, align: 'center'
+      const by = 6;
+      const lines = wCfg.title.split('\n');
+      this.drawTex(ctx, 'hud/giaodientrong/nutvuong.png', bx, by, wBtnW, 110);
+      this.drawText(ctx, lines[0] || '', bx + wBtnW / 2, by + 64, {
+        size: 10, color: '#532905', stroke: '#fef3c7', strokeWidth: 2, align: 'center'
       });
-      this.addHit(`wish_btn_${i}`, bx, by, wBtnW, 114, () => {
-        this.grantShenronWish(i);
+      if (lines[1]) {
+        this.drawText(ctx, lines[1], bx + wBtnW / 2, by + 44, {
+          size: 9.8, color: '#78350f', stroke: '#fef3c7', strokeWidth: 2, align: 'center'
+        });
+      }
+      this.addHit(`wish_btn_${wCfg.id}`, bx, by, wBtnW, 110, () => {
+        this.grantShenronWish(wCfg);
       });
     }
   }

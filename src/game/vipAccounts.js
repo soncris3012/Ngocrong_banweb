@@ -8,6 +8,7 @@ export const VIP_CREDENTIALS = {
 export function createAdminVipCharacter() {
   return {
     saveVersion: 4,
+    vipRevision: 2,
     isVipAccount: true,
     name: 'ThầnChiếnVIP',
     planet: 0,
@@ -20,7 +21,7 @@ export function createAdminVipCharacter() {
     baseMaxKi: 2500000,
     baseAttack: 250000,
     baseDefense: 25000,
-    baseCrit: 35,
+    baseCrit: 8,
 
     maxHp: 5000000,
     hp: 5000000,
@@ -67,17 +68,19 @@ export function createAdminVipCharacter() {
       attack: 95000,
       mode: 'attack',
       modeLabel: 'Tấn Công',
+      skill2: 'Kamejoko',
+      skill3: 'Thái Dương Hạ San',
       x: 935,
       y: 312,
       dir: 1,
       atkTimer: 0
     },
 
-    // Đang mặc Full Set Thiên Sứ 7 Sao + Full Cải Trang / Ván Bay / Cánh / Pet / Aura
+    // Đang mặc Full Set Thiên Sứ (Găng 6★ để test điều ước Nâng Cấp Găng 6★→7★) + Full Cải Trang / Ván Bay / Cánh / Pet / Aura
     equipped: {
       ao: { id: '1048', stars: 7, sockets: 7 },
       quan: { id: '1051', stars: 7, sockets: 7 },
-      gang: { id: '1054', stars: 7, sockets: 7 },
+      gang: { id: '1054', stars: 6, sockets: 7 },
       giay: { id: '1057', stars: 7, sockets: 7 },
       rada: { id: '1060', stars: 7, sockets: 7 },
       caitrang: { id: 'ct_black_rose', stars: 7, sockets: 7 },
@@ -87,28 +90,27 @@ export function createAdminVipCharacter() {
       aura: { id: 'aura_rong', stars: 7, sockets: 7 }
     },
 
-    // Túi Hành Trang 20 ô: Full bộ sưu tập Cải Trang VIP + Phụ Kiện + Hỗ trợ
+    // Túi Hành Trang (19/20 ô - chừa sẵn 1 ô trống test điều ước Đẹp Trai): Full 7 Viên Ngọc Rồng (x9) + Cải Trang + Rađa Namek + Pet + Hỗ trợ
     bag: [
+      { id: 'nr_1s', qty: 9 },
+      { id: 'nr_2s', qty: 9 },
+      { id: 'nr_3s', qty: 9 },
+      { id: 'nr_4s', qty: 9 },
+      { id: 'nr_5s', qty: 9 },
+      { id: 'nr_6s', qty: 9 },
+      { id: 'nr_7s', qty: 9 },
       { id: 'ct_gohan_beast', stars: 7, sockets: 7 },
       { id: 'ct_broly_lssj', stars: 7, sockets: 7 },
-      { id: '1454', stars: 7, sockets: 7 },
-      { id: 'ct_goku_black', stars: 7, sockets: 7 },
-      { id: 'ct_xiao', stars: 7, sockets: 7 },
-      { id: '904', stars: 7, sockets: 7 },
-      { id: '1362', stars: 7, sockets: 7 },
-      { id: '1384', stars: 7, sockets: 7 },
       { id: '629', stars: 7, sockets: 7 },
-      { id: 'vb_candauvan', stars: 0, sockets: 0 },
-      { id: 'dl_kiem_vip', stars: 7, sockets: 7 },
-      { id: 'pet_cho_vang', stars: 0, sockets: 0 },
+      { id: 'ct_goku_ssj_god', stars: 7, sockets: 7 },
+      { id: '904', stars: 7, sockets: 7 },
+      { id: 'rada_namek', stars: 0, sockets: 0 },
       { id: 'capsule_vip', stars: 0, sockets: 0 },
       { id: 'nhan_thoi_khong', stars: 0, sockets: 0 },
       { id: 'bong_tai_c2', stars: 0, sockets: 0 },
+      { id: 'pet_cho_vang', stars: 0, sockets: 0 },
       { id: 'cuong_no', qty: 20 },
-      { id: 'bo_huyet', qty: 20 },
-      { id: 'bo_khi', qty: 20 },
-      { id: 've_quay', qty: 50 },
-      { id: 'da_pha_le_dame', qty: 50 }
+      { id: 've_quay', qty: 50 }
     ],
 
     // Rương Đồ 20 ô: Trọn bộ Hủy Diệt + Thần Linh + 7 Viên Ngọc Rồng + Sao Pha Lê
