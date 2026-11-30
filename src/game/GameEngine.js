@@ -49,7 +49,6 @@ import {
   NUMERIC_FULL_CAITRANG,
   CAITRANG_SCALE_MULT,
   HEAD_SCALE_MULT,
-  HEAD_ON_TOP_CAITRANG,
   CAITRANG_ATTACK_FRAMES
 } from './modularPartAnchors';
 
@@ -612,9 +611,10 @@ export class GameEngine {
       'hieuung/hieuunggame/rong_than/lua_2.png',
       'hieuung/hieuunggame/rong_than/lua_den_1.png',
       'hieuung/hieuunggame/rong_than/lua_den_2.png',
-      'hieuung/hieuunggame/aura/rong namek/11049.png',
-      'hieuung/hieuunggame/aura/rong namek/11050.png',
-      'hieuung/hieuunggame/aura/rong namek/11051.png'
+      'hieuung/hieuunggame/aura/xanh nhạt/Small982.png',
+      'hieuung/hieuunggame/aura/xanh nhạt/Small983.png',
+      'hieuung/hieuunggame/aura/xanh nhạt/Small984.png',
+      'hieuung/hieuunggame/aura/xanh nhạt/Small985.png'
     ];
     for (let i = 1; i <= 9; i++) {
       paths.push(`hieuung/hieuunggame/rong_than/r${i}.png`, `hieuung/hieuunggame/rong_than/rd${i}.png`);
@@ -640,6 +640,14 @@ export class GameEngine {
       }
       if (Array.isArray(balls)) {
         this.namekBalls = balls;
+        const p = this.player;
+        if (p && Array.isArray(p.bag) && !this._pickingNamekStars.size && Date.now() - (this._lastNamekPickupAt || 0) > 4000) {
+          const validStars = new Set(balls.filter((b) => b && b.holder_name === p.name).map((b) => `nr_nm_${b.ball_star}s`));
+          const cleaned = p.bag.filter((it) => !it || ITEM_CATALOG[it.id]?.slot !== 'namek_ball' || validStars.has(it.id));
+          if (cleaned.length !== p.bag.length) {
+            p.bag = cleaned;
+          }
+        }
       }
     }).catch(() => {});
   }
@@ -1754,6 +1762,7 @@ export class GameEngine {
               this._pickingNamekStars.delete(nb.ball_star);
               if (res?.ok) {
                 nb.holder_name = p.name;
+                this._lastNamekPickupAt = Date.now();
                 this.addItemToBag(`nr_nm_${nb.ball_star}s`);
                 sound.playCoin();
                 this.hud.pushBanner(`Nhặt được Ngọc Namek ${nb.ball_star}★! Đã bật cờ PK & khóa Capsule bay nhanh!`, '#86efac');
@@ -3662,15 +3671,14 @@ export class GameEngine {
         ? [0, -0.8, 0, -1.0, -0.4][runFrame % 5] * scaleRatio
         : (state === 'GONG' ? Math.sin(this.animClock * 24) * 0.6 * scaleRatio : 0));
 
-    // Chuỗi khớp nối cứng từ bàn chân -> hông (chân/thân) -> cổ/cằm (thân/đầu): không bao giờ tách khúc!
+    // Chuỗi khớp nối cứng từ bàn chân -> hông (chân/thân) -> cổ/cằm (thân/đầu): vẽ Đầu lên trên Thân chuẩn NRO
     const chanBottomY = wy - (cAnc[4] || 0) * effScale;
     const pelvisX = wx;
     const pelvisY = chanBottomY + cAnc[3] * effScale + bob;
     const thanBottomY = pelvisY - tAnc[3] * effScale;
     const neckX = pelvisX + (tAnc[4] - tAnc[2]) * effScale * dirSign;
     const neckY = thanBottomY + tAnc[5] * effScale;
-    const neckTuck = isIconHead ? 0 : 1.5 * (effScale / 0.29);
-    const dauBottomY = neckY - dAnc[3] * headScale - neckTuck;
+    const dauBottomY = neckY - dAnc[3] * headScale;
 
     const alignX = (targetX, drawW, anchorPx, curScale) => targetX - (flipX ? (drawW - anchorPx * curScale) : anchorPx * curScale);
     const chanX = alignX(pelvisX, cw, cAnc[2], effScale);
@@ -3678,13 +3686,8 @@ export class GameEngine {
     const dauX = alignX(neckX, dw, dAnc[2], headScale);
 
     this.drawWorldTex(ctx, actualChanPath, chanX, chanBottomY, cw, ch, flipX);
-    if (HEAD_ON_TOP_CAITRANG.has(effCaitrangKey)) {
-      this.drawWorldTex(ctx, actualThanPath, thanX, thanBottomY, tw, th, flipX);
-      this.drawWorldTex(ctx, actualDauPath, dauX, dauBottomY, dw, dh, flipX);
-    } else {
-      this.drawWorldTex(ctx, actualDauPath, dauX, dauBottomY, dw, dh, flipX);
-      this.drawWorldTex(ctx, actualThanPath, thanX, thanBottomY, tw, th, flipX);
-    }
+    this.drawWorldTex(ctx, actualThanPath, thanX, thanBottomY, tw, th, flipX);
+    this.drawWorldTex(ctx, actualDauPath, dauX, dauBottomY, dw, dh, flipX);
 
     return Math.max((dauBottomY - wy) + dh, (thanBottomY - wy) + th) + 6;
   }
@@ -3700,23 +3703,21 @@ export class GameEngine {
     // 1. Vẽ Aura trang bị, Aura Ngọc Namek hoặc Aura Biến Hình / Hợp Thể phía sau nhân vật
     const carryingNamek = this.isCarryingNamekBall();
     if (carryingNamek) {
-      const bob = Math.sin(this.animClock * 4.2) * 2.2;
       const auraPulse = 0.28 + 0.14 * Math.sin(this.animClock * 6);
       const { vx: avx, vy: avy } = this.worldToView(p.x, p.y);
       const az = this.worldZoom || 1;
       ctx.save();
-      const grad = ctx.createRadialGradient(avx, this.vh - (avy + 32 * az), 6 * az, avx, this.vh - (avy + 32 * az), 46 * az);
+      const grad = ctx.createRadialGradient(avx, this.vh - (avy + 26 * az), 5 * az, avx, this.vh - (avy + 26 * az), 42 * az);
       grad.addColorStop(0, `rgba(74, 222, 128, ${auraPulse})`);
       grad.addColorStop(1, 'rgba(34, 197, 94, 0)');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(avx, this.vh - (avy + 32 * az), 46 * az, 0, Math.PI * 2);
+      ctx.arc(avx, this.vh - (avy + 26 * az), 42 * az, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
-      // Ghép 3 lớp Porunga Namek hoàn chỉnh (11051 thân đuôi + 11050 hai tay + 11049 đầu sừng)
-      this.drawWorldTex(ctx, 'hieuung/hieuunggame/aura/rong namek/11051.png', p.x - 21, p.y + 4 + bob, 42, 43);
-      this.drawWorldTex(ctx, 'hieuung/hieuunggame/aura/rong namek/11050.png', p.x - 24, p.y + 20 + bob, 48, 33);
-      this.drawWorldTex(ctx, 'hieuung/hieuunggame/aura/rong namek/11049.png', p.x - 27, p.y + 30 + bob, 54, 38);
+      const auraFrames = ['Small982.png', 'Small983.png', 'Small984.png', 'Small985.png'];
+      const af = auraFrames[Math.floor(this.animClock * 11) % auraFrames.length];
+      this.drawWorldTex(ctx, `hieuung/hieuunggame/aura/xanh nhạt/${af}`, p.x - 24, p.y - 4, 48, 56);
     } else if (p.equipped.aura || p.tempTransformKey || p.isFused) {
       const auraFrames = ['Small975.png', 'Small977.png', 'Small978.png', 'Small986.png'];
       const af = auraFrames[Math.floor(this.animClock * 12) % auraFrames.length];

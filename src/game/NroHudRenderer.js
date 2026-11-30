@@ -3518,6 +3518,18 @@ export class NroHudRenderer {
       if (luaImg) {
         this.drawTex(ctx, luaPath, baseX - 8 * k, baseY - 6, luaImg.naturalWidth * s, luaImg.naturalHeight * s);
       }
+    } else {
+      // Vòng sáng triệu hồi dự phòng trong lúc tải 9 khúc Rồng Thần từ CDN
+      ctx.save();
+      const orbY = this.vh - 340;
+      const g = ctx.createRadialGradient(this.vw / 2, orbY, 8, this.vw / 2, orbY, 95);
+      g.addColorStop(0, isNamek ? 'rgba(74, 222, 128, 0.85)' : 'rgba(250, 204, 21, 0.85)');
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(this.vw / 2, orbY, 95, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
     const remSec = this.shenronState?.expires_at
