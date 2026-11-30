@@ -61,6 +61,9 @@ export function App() {
 
   const [textInputActive, setTextInputActive] = useState(false);
   const [textInputVal, setTextInputVal] = useState('');
+  const [isFullscreen, setIsFullscreen] = useState(() =>
+    typeof document !== 'undefined' && Boolean(document.fullscreenElement || document.webkitFullscreenElement)
+  );
 
   // Tự động co giãn chuẩn tỉ lệ FitViewport(1020, 610) & tự xoay ngang 90° nếu mở dọc trên điện thoại
   const [viewport, setViewport] = useState(() => ({
@@ -79,12 +82,19 @@ export function App() {
         });
       });
     };
+    const syncFullscreen = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement || document.webkitFullscreenElement));
+    };
     window.addEventListener('resize', syncViewport);
     window.addEventListener('orientationchange', syncViewport);
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    document.addEventListener('webkitfullscreenchange', syncFullscreen);
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', syncViewport);
       window.removeEventListener('orientationchange', syncViewport);
+      document.removeEventListener('fullscreenchange', syncFullscreen);
+      document.removeEventListener('webkitfullscreenchange', syncFullscreen);
     };
   }, []);
 
@@ -295,14 +305,14 @@ export function App() {
       onClick={requestFullscreenSafe}
       className="fixed inset-0 overflow-hidden bg-black select-none touch-none"
     >
-      {/* NÚT BẬT/TẮT TOÀN MÀN HÌNH NỔI TRÊN GÓC (TỰ ĐỘNG CHUẨN TRÊN MỌI THIẾT BỊ) */}
+      {/* NÚT BẬT/TẮT TOÀN MÀN HÌNH NỔI DƯỚI CỤM CHAT PHẢI (KHÔNG CHE TÊN MAP / Ô CHAT) */}
       <button
         type="button"
         onClick={toggleFullscreen}
-        className="fixed top-2.5 right-3.5 z-50 px-2.5 py-1 rounded bg-black/60 hover:bg-black/85 border border-yellow-500/50 text-[#fde047] font-dragon text-[11px] font-bold tracking-wide backdrop-blur-sm transition-transform active:scale-95 shadow-md flex items-center gap-1.5"
+        className="fixed top-[14%] right-2.5 z-50 px-2 py-0.5 rounded bg-black/55 hover:bg-black/85 border border-yellow-500/45 text-[#fde047] font-dragon text-[10px] font-bold tracking-wide backdrop-blur-sm transition-transform active:scale-95 shadow-md flex items-center gap-1 opacity-85 hover:opacity-100"
       >
         <span>⛶</span>
-        <span>Toàn Màn Hình</span>
+        <span>{isFullscreen ? 'Thoát Full' : 'Toàn MH'}</span>
       </button>
 
       {/* KHUNG CHUẨN TỈ LỆ FitViewport DYNAMIC KHÔNG VIỀN ĐEN + TỰ ĐỘNG XOAY NGANG 90° TRÊN ĐIỆN THOẠI DỌC */}

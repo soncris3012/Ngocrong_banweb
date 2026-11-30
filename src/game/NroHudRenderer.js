@@ -633,7 +633,7 @@ export class NroHudRenderer {
           label: 'Phó Bản\nKho Báu',
           action: () => {
             this.npcDialog = null;
-            this.engine.changeMap(33, 100, 175);
+            this.engine.changeMap(33, 160, 864);
           }
         });
       }
@@ -683,7 +683,7 @@ export class NroHudRenderer {
         label: 'Lên Đỉnh\nTháp Karin',
         action: () => {
           this.npcDialog = null;
-          this.engine.changeMap(11, 700, 220);
+          this.engine.changeMap(11, 360, 192);
         }
       });
       btns.push({ label: 'Đóng', action: () => { this.npcDialog = null; } });
@@ -721,7 +721,7 @@ export class NroHudRenderer {
             label: 'Lên\nThần Điện',
             action: () => {
               this.npcDialog = null;
-              this.engine.changeMap(12, 750, 200);
+              this.engine.changeMap(12, 360, 192);
             }
           },
           {
@@ -740,7 +740,7 @@ export class NroHudRenderer {
             label: 'Xuống Chân\nTháp Karin',
             action: () => {
               this.npcDialog = null;
-              this.engine.changeMap(10, 1000, 220);
+              this.engine.changeMap(10, 480, 144);
             }
           },
           { label: 'Đóng', action: () => { this.npcDialog = null; } }
@@ -752,6 +752,10 @@ export class NroHudRenderer {
     if (npc.id === 'calich' || npc.id === 'calich_back') {
       sound.playDialog();
       if (npc.id === 'calich_back') {
+        const curStepFuture = quest ? quest.steps[p.questStep || 0] : null;
+        if (quest && curStepFuture && curStepFuture.type === 'talk' && curStepFuture.targetId === 'calich') {
+          this.engine.advanceQuestEvent('talk', 'calich', 1);
+        }
         this.npcDialog = {
           npc,
           avt: 'nhanvat/npc/npc_calich.png',
@@ -762,7 +766,7 @@ export class NroHudRenderer {
               action: () => {
                 const retMap = p.returnMapFromFuture || 2;
                 this.npcDialog = null;
-                this.engine.flyBySpaceship(retMap, 420, 175);
+                this.engine.flyBySpaceship(retMap, undefined, undefined);
               }
             },
             { label: 'Ở Lại', action: () => { this.npcDialog = null; } }
@@ -831,7 +835,7 @@ export class NroHudRenderer {
           label: 'Về Lại\nThần Điện',
           action: () => {
             this.npcDialog = null;
-            this.engine.changeMap(12, 930, 200);
+            this.engine.changeMap(12, 420, 192);
           }
         });
       }
@@ -2093,7 +2097,7 @@ export class NroHudRenderer {
       this.drawTex(ctx, 'vatpham/vatphamgame/phu_tro/trung_de_tu.png', 145, 320, 64, 72);
       this.drawWrappedText(
         ctx,
-        'Bạn chưa có Đệ Tử! Hãy nhận Quà Tân Thủ từ Admin Dũng Lê (Nhà Gôhan) hoặc mua Quả Trứng Đệ Tử tại Tiệm Thành Lê (Làng Aru) để ấp nở Đệ Tử chiến đấu tự động!',
+        'Bạn chưa có Đệ Tử! Hãy nhận Quà Tân Thủ từ Admin Sơn (Nhà Gôhan) hoặc mua Quả Trứng Đệ Tử tại Chủ Tiệm Bảo (Làng Aru) để ấp nở Đệ Tử chiến đấu tự động!',
         28,
         290,
         298,

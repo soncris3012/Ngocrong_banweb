@@ -481,10 +481,10 @@ export class AssetLoader {
     return null;
   }
 
-  // Tải trước một mảng các đường dẫn khi chuyển cảnh / chuyển map
+  // Tải trước một mảng các đường dẫn khi chuyển cảnh / chuyển map (trả về Promise để đợi decode xong)
   preloadBatch(paths) {
-    if (!Array.isArray(paths)) return;
-    paths.forEach(p => this.loadSingle(p));
+    if (!Array.isArray(paths) || paths.length === 0) return Promise.resolve();
+    return this.preloadList(paths);
   }
 
   // Tương thích ngược với GameEngine

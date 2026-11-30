@@ -206,6 +206,7 @@ export class GameEngine {
     this.petFollower = { x: this.player.x - 42, y: this.player.y, dir: 1 };
 
     // Camera chuẩn QuanLyCamera.java (hỗ trợ kéo camera quan sát bản đồ!)
+    this.worldZoom = 1;
     this.camX = 510;
     this.camY = 305;
     this.camDragPointerId = null;
@@ -232,6 +233,10 @@ export class GameEngine {
 
     // Màn hình chuyển cảnh chuẩn ManHinhSplash.java & Tàu Vũ Trụ Capsule
     this.mapTransitionTimer = 0;
+    this.mapTransitionMinWait = 0;
+    this.mapTransitionMaxWait = 0;
+    this._mapPreloadDone = true;
+    this._mapPreloadSeq = 0;
     this.mapTransitionLabel = '';
     this.spaceshipAnim = initialPlayer.isNewCharacter
       ? { phase: 'landing', x: startX, y: startY + 340, targetY: startY, timer: 0 }
@@ -244,7 +249,12 @@ export class GameEngine {
     this.hud = new NroHudRenderer(this);
 
     this.recalcStats();
-    this.loadMapEntities(this.currentMapId, false);
+    if (initialPlayer.isNewCharacter) {
+      this.player.hp = this.player.maxHp;
+      this.player.ki = this.player.maxKi;
+    }
+    this.worldZoom = this.getWorldZoom(MAPS_CONFIG[this.currentMapId]);
+    this.loadMapEntities(this.currentMapId, true);
     this.updateCamera(1);
 
     this._bindEvents();
@@ -365,7 +375,7 @@ export class GameEngine {
         this.hud.popupOpen = false;
         this.hud.bagSelectedIndex = -1;
         this.hud.pushBanner('Nhẫn Thời Không xé toạc không gian dẫn tới Hành Tinh Ngục Tù!', '#c084fc');
-        this.changeMap(32, 240, 175);
+        this.changeMap(32, 140, 168);
         return;
       }
       if (def.action === 'hatch_detu') {
@@ -544,11 +554,11 @@ export class GameEngine {
       scale: tpl.scale || 0.54,
       isBoss: true,
       noAutoRespawn: true,
-      x: 800,
-      y: 220,
-      spawnX: 800,
-      minX: 460,
-      maxX: 930,
+      x: 420,
+      y: 192,
+      spawnX: 420,
+      minX: 230,
+      maxX: 470,
       dir: -1,
       speed: tpl.speed,
       maxHp: tpl.hp,
@@ -682,7 +692,7 @@ export class GameEngine {
 
     const roll = Math.random();
     if (m.isBoss || roll < 0.12) {
-      const dbStars = m.isBoss ? [1, 2, 3, 5] : [5, 6];
+      const dbStars = m.isBoss ? [1, 2, 3, 4, 5, 6, 7] : [4, 5, 6, 7];
       const star = dbStars[Math.floor(Math.random() * dbStars.length)];
       this.groundDrops.push({
         kind: 'item',
@@ -727,15 +737,97 @@ export class GameEngine {
     };
   }
 
+  _resolveToriMap(mapCfg) {
+    if (!mapCfg) return null;
+    return (mapCfg.toriMapId !== undefined ? getToriMap(mapCfg.toriMapId) : null)
+      || (mapCfg.teaMobiMapId !== undefined ? getToriMap(mapCfg.teaMobiMapId) : null)
+      || getToriMap(mapCfg.id)
+      || getToriMapByName(mapCfg.name);
+  }
+
+  _collectMapAssetPaths(mapCfg) {
+    const paths = new Set();
+    if (!mapCfg) return [];
+    const toriMap = this._resolveToriMap(mapCfg);
+
+    if (toriMap) {
+      if (toriMap.tiles && toriMap.tileID) {
+        const seenTiles = new Set();
+        for (let i = 0; i < toriMap.tiles.length; i++) {
+          const tv = toriMap.tiles[i];
+          if (tv > 0 && tv !== 39 && !seenTiles.has(tv)) {
+            seenTiles.add(tv);
+            paths.add(`tile/${toriMap.tileID}_${tv}.png`);
+          }
+        }
+      }
+      if (toriMap.bgItems) {
+        for (let i = 0; i < toriMap.bgItems.length; i++) {
+          const tpl = BG_ITEM_TEMPLATES[toriMap.bgItems[i].id];
+          if (tpl) paths.add(`bgItem/${tpl.idImage}.png`);
+        }
+      }
+    }
+
+    const bgDef = this._getBgDefinition(mapCfg, toriMap);
+    if (bgDef.sun) paths.add(bgDef.sun.path);
+    for (let i = 0; i < bgDef.layers.length; i++) paths.add(bgDef.layers[i].path);
+
+    for (const n of mapCfg.npcs || []) {
+      if (n.tex) paths.add(n.tex);
+      if (n.kind === 'modular' && n.folder) {
+        paths.add(`nhanvat/npc/${n.folder}/chan.png`);
+        paths.add(`nhanvat/npc/${n.folder}/than.png`);
+        paths.add(`nhanvat/npc/${n.folder}/dau.png`);
+      }
+      if (n.kind === 'senzu_tree') {
+        const lv = Math.min(10, Math.max(1, this.player?.senzuCount || 5));
+        paths.add(`nhanvat/npc/dau_traidat/caydau${lv}.png`);
+      }
+    }
+
+    const addMobTex = (tpl) => {
+      if (!tpl) return;
+      if (tpl.idleTex) paths.add(tpl.idleTex);
+      if (tpl.hitTex) paths.add(tpl.hitTex);
+      if (tpl.frames) tpl.frames.forEach((f) => paths.add(f));
+      if (tpl.sheet) paths.add(tpl.sheet);
+      if (tpl.caitrangKey) {
+        const b = `nhanvat/caitrang/${tpl.caitrangKey}/`;
+        paths.add(`${b}daudung.png`);
+        paths.add(`${b}thandung.png`);
+        paths.add(`${b}chandung.png`);
+        paths.add(`${b}dauchay.png`);
+        for (let k = 1; k <= 5; k++) {
+          paths.add(`${b}thanchay (${k}).png`);
+          paths.add(`${b}chanchay (${k}).png`);
+        }
+      }
+    };
+    for (const m of mapCfg.monsters || []) {
+      const tpl = MONSTER_TEMPLATES[m.template];
+      addMobTex(tpl);
+      if (tpl?.nextForm) addMobTex(MONSTER_TEMPLATES[tpl.nextForm]);
+    }
+    return [...paths];
+  }
+
+  get currentMap() {
+    return MAPS_CONFIG[this.currentMapId] || MAPS_CONFIG[0];
+  }
+
   changeMap(targetMapId, spawnX, spawnY, withPodLanding = false) {
     const mapCfg = MAPS_CONFIG[targetMapId];
     if (!mapCfg) return;
 
     this.currentMapId = targetMapId;
     this.player.mapId = targetMapId;
-    this.player.x = spawnX ?? mapCfg.defaultSpawn.x;
+    const rawSpawnX = spawnX ?? mapCfg.defaultSpawn?.x ?? Math.round(mapCfg.width * 0.5);
+    this.player.x = Math.max(40, Math.min(mapCfg.width - 40, rawSpawnX));
     const gTop = this.getGroundTopAt(this.player.x, mapCfg);
-    this.player.y = (typeof spawnY === 'number' && spawnY > 0) ? Math.max(spawnY, gTop) : gTop;
+    this.player.y = (typeof spawnY === 'number' && spawnY > gTop + 40)
+      ? Math.min(mapCfg.height - 95, spawnY)
+      : gTop;
     this.player.vx = 0;
     this.player.vy = 0;
     this.player.isFlying = false;
@@ -744,6 +836,7 @@ export class GameEngine {
     this.player.moveTargetY = null;
     this.pendingInteractNpc = null;
     this.pendingWaypoint = null;
+    this.worldZoom = this.getWorldZoom(mapCfg);
 
     if (this.player.detu) {
       this.player.detu.x = this.player.x - 45;
@@ -752,8 +845,21 @@ export class GameEngine {
     this.petFollower.x = this.player.x - 36;
     this.petFollower.y = this.player.y;
 
-    // Màn hình đen ManHinhSplash ("Xin chờ..." + Ngọc Rồng 5 Sao xoay) chuẩn 100% game gốc!
-    this.mapTransitionTimer = 0.68;
+    // Nếu người chơi dùng Capsule bay thẳng sang Thế Giới Tương Lai (30) ở bước gặp Calích
+    if (targetMapId === 30) {
+      const q = STORY_QUESTS.find((it) => it.id === this.player.questId);
+      const curStep = q?.steps?.[this.player.questStep || 0];
+      if (curStep && curStep.type === 'talk' && curStep.targetId === 'calich') {
+        this.advanceQuestEvent('talk', 'calich', 1);
+      }
+    }
+
+    // Màn hình đen ManHinhSplash ("Xin chờ..." + Ngọc Rồng 5 Sao xoay) giữ cho tới khi tải xong texture map mới!
+    this.mapTransitionMinWait = 0.45;
+    this.mapTransitionMaxWait = 1.6;
+    this.mapTransitionTimer = this.mapTransitionMaxWait;
+    this._mapPreloadDone = false;
+    const seq = ++this._mapPreloadSeq;
     this.mapTransitionLabel = mapCfg.name;
 
     if (withPodLanding) {
@@ -762,13 +868,20 @@ export class GameEngine {
         x: this.player.x,
         y: this.player.y + 340,
         targetY: this.player.y,
-        timer: -0.62
+        timer: -0.50
       };
     } else {
       this.spaceshipAnim = null;
     }
 
-    this.loadMapEntities(targetMapId, true);
+    const batch = this._collectMapAssetPaths(mapCfg);
+    assets.preloadBatch(batch).catch(() => {}).finally(() => {
+      if (this._mapPreloadSeq === seq) {
+        this._mapPreloadDone = true;
+      }
+    });
+
+    this.loadMapEntities(targetMapId, false);
     this.updateCamera(1);
     sound.playJump();
   }
@@ -780,44 +893,9 @@ export class GameEngine {
     this.projectiles = [];
     this.skillEffects = [];
 
-    // Preload riêng cho Map Xayda & Namek nếu chuyển sang
     if (preloadExtra) {
-      if (mapCfg.planetTheme === 'xayda') {
-        assets.preloadBatch([
-          'hud/giaodienngoai/xayda/bautroixayda.jpg',
-          'hud/giaodienngoai/xayda/matrang.png',
-          'hud/giaodienngoai/xayda/nuixa_xayda.png',
-          'hud/giaodienngoai/xayda/nui_xayda.png',
-          'hud/giaodienngoai/xayda/nuicay_xayda.png',
-          'hud/giaodienngoai/xayda/nuithap_xayda.png',
-          'map/xayda/chung/nhacua/nhacua1_xayda.png',
-          'map/xayda/chung/nhacua/55.png',
-          'map/xayda/chung/caycoi/caycoi1_xayda.png',
-          'map/xayda/chung/caycoi/caycoi2_xayda.png',
-          'map/xayda/chung/cayco/cayco1_xayda.png',
-          'map/xayda/chung/dat/matdat_xayda1.png',
-          'map/xayda/chung/dat/dat_xayda1.png',
-          'map/xayda/chung/dat/longdat_xayda1.png',
-          'vatpham/taubay/myTexture2dmaybay3.png'
-        ]);
-      } else if (mapCfg.planetTheme === 'namek') {
-        assets.preloadBatch([
-          'hud/giaodienngoai/namek/sky_namek.png',
-          'hud/giaodienngoai/namek/nuixa_namek.png',
-          'hud/giaodienngoai/namek/nui_namek.png',
-          'hud/giaodienngoai/namek/nuicay_namek.png',
-          'hud/giaodienngoai/namek/nuithap_namek.png',
-          'hud/giaodienngoai/namek/matdat_namek1.png',
-          'hud/giaodienngoai/namek/dat_namek1.png',
-          'hud/giaodienngoai/namek/longdat_namek1.png',
-          'hud/giaodienngoai/namek/cayco1_namek.png',
-          'map/namek/371.png',
-          'map/namek/372.png',
-          'map/namek/373.png',
-          'map/namek/375.png',
-          'vatpham/taubay/myTexture2dmaybay2.png'
-        ]);
-      }
+      const batch = this._collectMapAssetPaths(mapCfg);
+      assets.preloadBatch(batch).catch(() => {});
     }
 
     this.npcs = (mapCfg.npcs || []).map((n) => {
@@ -825,7 +903,7 @@ export class GameEngine {
       return {
         ...n,
         targetKind: 'npc',
-        y: (typeof n.y === 'number' && n.y > 144) ? n.y : gTop
+        y: gTop > 0 ? gTop : (n.y || 144)
       };
     });
 
@@ -875,9 +953,7 @@ export class GameEngine {
 
   getGroundTopAt(wx, mapCfgOverride = null, curWy = null) {
     const mapCfg = mapCfgOverride || MAPS_CONFIG[this.currentMapId] || MAPS_CONFIG[0];
-    const toriMap = (mapCfg.toriMapId !== undefined ? getToriMap(mapCfg.toriMapId) : null)
-      || getToriMap(mapCfg.id)
-      || getToriMapByName(mapCfg.name);
+    const toriMap = this._resolveToriMap(mapCfg);
 
     if (toriMap) {
       const tileGround = getToriTouchY(toriMap, wx, curWy);
@@ -1298,7 +1374,13 @@ export class GameEngine {
     const mapCfg = MAPS_CONFIG[this.currentMapId] || MAPS_CONFIG[0];
 
     if (this.mapTransitionTimer > 0) {
-      this.mapTransitionTimer = Math.max(0, this.mapTransitionTimer - dt);
+      this.mapTransitionMinWait = Math.max(0, (this.mapTransitionMinWait || 0) - dt);
+      this.mapTransitionMaxWait = Math.max(0, (this.mapTransitionMaxWait || 0) - dt);
+      if ((this._mapPreloadDone && this.mapTransitionMinWait <= 0) || this.mapTransitionMaxWait <= 0) {
+        this.mapTransitionTimer = 0;
+      } else {
+        this.mapTransitionTimer = Math.max(this.mapTransitionMinWait, this.mapTransitionMaxWait);
+      }
       return; // Đang hiện màn hình đen "Xin chờ..." chuẩn ManHinhSplash thì tạm dừng vật lý!
     }
 
@@ -1543,16 +1625,16 @@ export class GameEngine {
 
     // Rơi xuống vực sâu ở Phòng Tập Thời Gian (36) hoặc Thần Điện (12)
     if (mapCfg.key === 'phong_tap_thoi_gian' && p.y < 30 && this.mapTransitionTimer <= 0) {
-      this.changeMap(12, 540, 200);
+      this.changeMap(12, 360, 192);
       return;
     }
     if (mapCfg.key === 'than_dien' && p.y < 30 && this.mapTransitionTimer <= 0) {
-      this.changeMap(11, 700, 320);
+      this.changeMap(11, 360, 320);
       return;
     }
     // Rơi xuống vực sâu ở Đỉnh Tháp Karin (11) -> rơi thẳng về chân Tháp Karin ở giữa Rừng Karin (10)!
     if (mapCfg.key === 'thap_karin' && p.y < 30 && this.mapTransitionTimer <= 0) {
-      this.changeMap(10, 1000, 340);
+      this.changeMap(10, 480, 280);
       return;
     }
     // Khỏi lọt đáy ở các bản đồ mặt đất thường
@@ -1581,19 +1663,20 @@ export class GameEngine {
     // Kiểm tra đi bộ chạm mép trái/phải chuyển Map tự động chuẩn checkQuaMap() trong ManHinhLangAru.java & ManHinhDoiHoaCuc.java!
     let hasLeftEdgeExit = false;
     let hasRightEdgeExit = false;
+    const nearGroundWalkable = p.y <= Math.max(460, mapCfg.height - 60);
     for (let i = 0; i < mapCfg.waypoints.length; i++) {
       const wp = mapCfg.waypoints[i];
       if (wp.kind === 'left_edge') hasLeftEdgeExit = true;
       if (wp.kind === 'right_edge') hasRightEdgeExit = true;
-      if (wp.edgeTriggerX && p.y < 320 && p.x >= wp.edgeTriggerX[0] && p.x <= wp.edgeTriggerX[1] && this.mapTransitionTimer <= 0) {
+      if (wp.edgeTriggerX && nearGroundWalkable && p.x >= wp.edgeTriggerX[0] && p.x <= wp.edgeTriggerX[1] && this.mapTransitionTimer <= 0) {
         this.changeMap(wp.targetMapId, wp.targetX, wp.targetY);
         return;
       }
     }
 
     // Mở biên khi có lối qua map ở rìa trái/phải (đúng hệt setLaiToaDoNhanVat() của ManHinhLangAru.java)
-    const minBoundX = hasLeftEdgeExit && p.y < 320 ? -80 : 28;
-    const maxBoundX = hasRightEdgeExit && p.y < 320 ? mapCfg.width + 80 : mapCfg.width - 28;
+    const minBoundX = hasLeftEdgeExit && nearGroundWalkable ? -80 : 28;
+    const maxBoundX = hasRightEdgeExit && nearGroundWalkable ? mapCfg.width + 80 : mapCfg.width - 28;
     p.x = Math.max(minBoundX, Math.min(maxBoundX, p.x));
 
     // Cập nhật Pet chạy theo
@@ -1712,7 +1795,7 @@ export class GameEngine {
               const pDef = PLANET_DEFS[p.planet] || PLANET_DEFS[0];
               p.hp = Math.round(p.maxHp * 0.5);
               this.hud.pushBanner(`Bạn đã kiệt sức và được ${pDef.elderName} cứu về quê nhà!`, '#fca5a5');
-              this.changeMap(pDef.homeMapId, 325, 175);
+              this.changeMap(pDef.homeMapId, 325, 144);
               return;
             }
           }
@@ -1824,22 +1907,37 @@ export class GameEngine {
     this.hud.update(dt);
   }
 
+  getWorldZoom(mapCfg = null) {
+    const cfg = mapCfg || MAPS_CONFIG[this.currentMapId] || MAPS_CONFIG[0];
+    if (!cfg) return 1;
+    const mapW = cfg.width || 1248;
+    const usableH = Math.max(240, (cfg.height || 480) - 24);
+    const zx = mapW < this.vw ? (this.vw / mapW) : 1;
+    const zy = usableH < this.vh ? (this.vh / usableH) : 1;
+    return Math.min(1.88, Math.max(1, zx, zy));
+  }
+
   updateCamera(dt) {
     const mapCfg = MAPS_CONFIG[this.currentMapId] || MAPS_CONFIG[0];
-    const halfW = this.vw / 2;
-    const halfH = this.vh / 2;
-    const maxCamX = Math.max(halfW, mapCfg.width - halfW);
-    const maxCamY = Math.max(halfH, mapCfg.height - halfH);
+    const z = (this.worldZoom = this.getWorldZoom(mapCfg));
+    const effW = this.vw / z;
+    const effH = this.vh / z;
+    const halfW = effW / 2;
+    const halfH = effH / 2;
+    const minCamX = mapCfg.width <= effW ? mapCfg.width / 2 : halfW;
+    const maxCamX = mapCfg.width <= effW ? mapCfg.width / 2 : mapCfg.width - halfW;
+    const minCamY = mapCfg.height >= effH + 24 ? halfH + 24 : halfH;
+    const maxCamY = Math.max(minCamY, mapCfg.height - halfH);
 
     if (this.camDragging) {
-      this.camX = Math.max(halfW, Math.min(maxCamX, this.camX));
-      this.camY = mapCfg.height <= this.vh ? halfH : Math.max(halfH, Math.min(maxCamY, this.camY));
+      this.camX = Math.max(minCamX, Math.min(maxCamX, this.camX));
+      this.camY = mapCfg.height <= effH ? minCamY : Math.max(minCamY, Math.min(maxCamY, this.camY));
       return;
     }
-    const targetCamX = Math.max(halfW, Math.min(maxCamX, this.player.x));
-    const targetCamY = mapCfg.height <= this.vh
-      ? halfH
-      : Math.max(halfH, Math.min(maxCamY, this.player.y + 95));
+    const targetCamX = Math.max(minCamX, Math.min(maxCamX, this.player.x));
+    const targetCamY = mapCfg.height <= effH
+      ? minCamY
+      : Math.max(minCamY, Math.min(maxCamY, this.player.y + 85));
     const lerp = Math.min(1, dt * 8.5);
     this.camX += (targetCamX - this.camX) * lerp;
     this.camY += (targetCamY - this.camY) * lerp;
@@ -1854,6 +1952,7 @@ export class GameEngine {
       this.hud.virtualH = this.virtualH;
     }
     this._syncCanvasResolution();
+    this.worldZoom = this.getWorldZoom();
   }
 
   get vw() {
@@ -1865,9 +1964,12 @@ export class GameEngine {
   }
 
   worldToView(wx, wy) {
+    const z = this.worldZoom || 1;
+    const camLeft = this.camX - this.vw / (2 * z);
+    const camBot = this.camY - this.vh / (2 * z);
     return {
-      vx: wx - (this.camX - this.vw / 2),
-      vy: wy - (this.camY - this.vh / 2)
+      vx: (wx - camLeft) * z,
+      vy: (wy - camBot) * z
     };
   }
 
@@ -1924,10 +2026,10 @@ export class GameEngine {
   drawWorldTex(ctx, relPath, wx, wy, ww, wh, flipX = false) {
     const img = assets.tex(relPath);
     if (!img) return;
-    const vx = wx - (this.camX - this.vw / 2);
-    const vy = wy - (this.camY - this.vh / 2);
-    const absW = ww || img.naturalWidth * 0.5;
-    const absH = wh || img.naturalHeight * 0.5;
+    const z = this.worldZoom || 1;
+    const { vx, vy } = this.worldToView(wx, wy);
+    const absW = (ww || img.naturalWidth * 0.5) * z;
+    const absH = (wh || img.naturalHeight * 0.5) * z;
 
     // 2D Frustum Culling cả trục X lẫn trục Y
     if (vx + absW < -80 || vx > this.vw + 80 || vy + absH < -80 || vy > this.vh + 80) return;
@@ -2006,7 +2108,7 @@ export class GameEngine {
     // 2. LỚP BẢN ĐỒ CHÍNH (NỀN ĐẤT & CẢNH VẬT TRƯỚC NHÂN VẬT)
     this.renderMapMainLayer(ctx, mapCfg);
 
-    // 3. VẬT PHẨM RƠI TRÊN ĐẤT & DẤU CLICK DI CHUYỂN
+    // 3. VẬT PHẨM RƠI TRÊN ĐẤT & DẤU CLICK DI CHUYUYỂN
     this.renderGroundDropsAndMarkers(ctx);
 
     // 4. NPC CHUẨN MODULAR / CÂY ĐẬU THẦN / RƯƠNG ĐỒ / TÀU VŨ TRỤ
@@ -2031,206 +2133,354 @@ export class GameEngine {
     // 7. CHƯỞNG KHÍ, HIỆU ỨNG KỸ NĂNG & CHỮ SÁT THƯƠNG
     this.renderProjectilesAndEffects(ctx);
 
-    // 8. LỚP TIỀN CẢNH BẢN ĐỒ (maparusau.png, doihoacucsau.png, doihoacuctruoc.png, khoimay.png)
+    // 8. LỚP TIỀN CẢNH BẢN ĐỒ
     this.renderMapForegroundLayer(ctx, mapCfg);
 
-    // 9. BẢNG TÊN LỐI CHUYỂN MAP CHUẨN ManHinhNhaGohan / ManHinhLangAru (CHỈ HIỆN KHI ĐỨNG GẦN CỬA/MÉP MAP!)
+    // 9. BẢNG TÊN LỐI CHUYỂN MAP CHUẨN ManHinhNhaGohan / ManHinhLangAru
     this.renderWaypointSigns(ctx, mapCfg);
 
     // 10. GIAO DIỆN HUD TRONG GAME CHUẨN VEHUD.JAVA
     this.hud.render(ctx);
   }
 
-  // ==================== VẼ PARALLAX NỀN TRỜI 3 HÀNH TINH & ĐA VŨ TRỤ (CHUẨN 100% TEA MOBI / TORI) ====================
-  renderParallaxBackground(ctx, mapCfg) {
-    const toriMap = (mapCfg.toriMapId !== undefined ? getToriMap(mapCfg.toriMapId) : null)
-      || getToriMap(mapCfg.id)
-      || getToriMapByName(mapCfg.name);
-
-    // The game map config can intentionally reuse a source map's geometry with
-    // a different environment (for example map 18 uses the Xayda arena sky).
-    // Respect an explicit per-game-map bgID first; use source data only when
-    // the game map does not define one.
+  // ==================== CẤU HÌNH PARALLAX CHUẨN TEA MOBI THEO CẶP (bgID, bgType) ====================
+  _getBgDefinition(mapCfg, toriMap = null) {
     const bgId = (toriMap && typeof toriMap.bgID === 'number' && toriMap.bgID >= 0)
       ? toriMap.bgID
-      : (typeof mapCfg.bgID === 'number' && mapCfg.bgID >= 0 ? mapCfg.bgID : 0);
+      : (typeof mapCfg?.bgID === 'number' && mapCfg.bgID >= 0 ? mapCfg.bgID : 0);
+    const bgType = toriMap && typeof toriMap.bgType === 'number' ? toriMap.bgType : 0;
 
-    const theme = mapCfg.planetTheme || (toriMap ? (toriMap.planetID === 1 ? 'namek' : toriMap.planetID === 2 ? 'xayda' : 'traidat') : 'traidat');
-    const camOffX = this.camX - this.vw / 2;
-    const camOffY = this.camY - this.vh / 2;
-
-    // Draw each parallax layer as a viewport-wide panorama to avoid repeating
-    // short source strips several times across the screen.
-    const drawParallaxStrip = (texPath, scrollFactorX, baseOffsetY, targetH, scrollFactorY = 0.2) => {
-      const img = assets.tex(texPath);
-      if (!img || img.naturalWidth <= 0) return;
-      const w = Math.max(img.naturalWidth, this.vw);
-      const h = targetH || img.naturalHeight;
-      const shiftX = ((camOffX * scrollFactorX) % w + w) % w;
-      const drawY = baseOffsetY - camOffY * scrollFactorY;
-      for (let x = -shiftX; x < this.vw; x += w) {
-        const cy = this.vh - drawY - h;
-        ctx.drawImage(img, x, cy, w, h);
+    const BG_TABLE = {
+      '0:0': {
+        sky: ['#16a3f2', '#3bcdf8', '#4cb65d'],
+        sun: { path: 'bg/sun0.png', rx: 0.72, topY: 38, scale: 0.5 },
+        layers: [
+          { path: 'bg/b03.png', sx: 0.03, baseY: 380, h: 150, sy: 0.05, fillBelow: '#3bcdf8' },
+          { path: 'bg/b02.png', sx: 0.10, baseY: 235, h: 154, sy: 0.14 },
+          { path: 'bg/b01.png', sx: 0.22, baseY: 155, h: 146, sy: 0.24 },
+          { path: 'bg/b00.png', sx: 0.38, baseY: 60, h: 160, sy: 0.35, fillBelow: '#155e1d' }
+        ]
+      },
+      '0:1': {
+        sky: ['#0b1463', '#02297a', '#604010'],
+        sun: { path: 'bg/sun0.png', rx: 0.72, topY: 38, scale: 0.5 },
+        layers: [
+          { path: 'bg/b03-1.png', sx: 0.03, baseY: 380, h: 150, sy: 0.05, fillBelow: '#0072b6' },
+          { path: 'bg/b02-1.png', sx: 0.10, baseY: 235, h: 154, sy: 0.14 },
+          { path: 'bg/b01-1.png', sx: 0.22, baseY: 155, h: 146, sy: 0.24 },
+          { path: 'bg/b00-1.png', sx: 0.38, baseY: 60, h: 160, sy: 0.35, fillBelow: '#755c24' }
+        ]
+      },
+      '0:2': {
+        sky: ['#119cf7', '#4ebbfb', '#84d6ff'],
+        sun: { path: 'bg/sun0.png', rx: 0.72, topY: 38, scale: 0.5 },
+        layers: [
+          { path: 'bg/b03-2.png', sx: 0.03, baseY: 380, h: 150, sy: 0.05, fillBelow: '#84d6ff' },
+          { path: 'bg/b02-2.png', sx: 0.10, baseY: 235, h: 154, sy: 0.14 },
+          { path: 'bg/b01-2.png', sx: 0.22, baseY: 155, h: 146, sy: 0.24 },
+          { path: 'bg/b00-2.png', sx: 0.38, baseY: 60, h: 160, sy: 0.35, fillBelow: '#7a502b' }
+        ]
+      },
+      '0:3': {
+        sky: ['#c1b57d', '#dbda9b', '#826e49'],
+        sun: { path: 'bg/sun0.png', rx: 0.72, topY: 38, scale: 0.5 },
+        layers: [
+          { path: 'bg/b03-3.png', sx: 0.03, baseY: 380, h: 140, sy: 0.05, fillBelow: '#e9e9c8' },
+          { path: 'bg/b02-3.png', sx: 0.10, baseY: 235, h: 146, sy: 0.14 },
+          { path: 'bg/b01-3.png', sx: 0.22, baseY: 155, h: 154, sy: 0.24 },
+          { path: 'bg/b00-3.png', sx: 0.38, baseY: 60, h: 160, sy: 0.35, fillBelow: '#826e49' }
+        ]
+      },
+      '0:4': {
+        sky: ['#03c1a5', '#3adeab', '#bcf8d9'],
+        sun: { path: 'bg/sun5.png', rx: 0.65, topY: 36, scale: 0.5 },
+        layers: [
+          { path: 'bg/b03-4.png', sx: 0.03, baseY: 375, h: 150, sy: 0.05, fillBelow: '#bcf8d9' },
+          { path: 'bg/b02-4.png', sx: 0.10, baseY: 235, h: 154, sy: 0.14 },
+          { path: 'bg/b01-4.png', sx: 0.22, baseY: 155, h: 146, sy: 0.24 },
+          { path: 'bg/b00-4.png', sx: 0.38, baseY: 60, h: 160, sy: 0.35, fillBelow: '#735e1c' }
+        ]
+      },
+      '0:5': {
+        sky: ['#de60a0', '#e573ad', '#f4a5ce'],
+        layers: [
+          { path: 'bg/b03-5.png', sx: 0.03, baseY: 380, h: 140, sy: 0.05, fillBelow: '#f4a5ce' },
+          { path: 'bg/b02-5.png', sx: 0.10, baseY: 245, h: 154, sy: 0.12 },
+          { path: 'bg/b01-5.png', sx: 0.20, baseY: 140, h: 146, sy: 0.22 },
+          { path: 'bg/b00-5.png', sx: 0.35, baseY: 20, h: 160, sy: 0.32, fillBelow: '#55a9e9' }
+        ]
+      },
+      '1:0': {
+        sky: ['#97edd1', '#b2f6e9', '#a1e2c6'],
+        sun: { path: 'bg/sun1.png', rx: 0.68, topY: 42, scale: 0.5 },
+        layers: [
+          { path: 'bg/b13.png', sx: 0.06, baseY: 200, h: 300, sy: 0.10, fillBelow: '#a1e2c6' },
+          { path: 'bg/b11.png', sx: 0.18, baseY: 130, h: 230, sy: 0.22 },
+          { path: 'bg/b10.png', sx: 0.36, baseY: 45, h: 176, sy: 0.34, fillBelow: '#0b490b' }
+        ]
+      },
+      '2:0': {
+        sky: ['#01a9e1', '#5bd3ef', '#97f1f9'],
+        sun: { path: 'bg/sun2.png', rx: 0.78, topY: 36, scale: 0.5 },
+        layers: [
+          { path: 'bg/b24.png', sx: 0.03, baseY: 345, h: 130, sy: 0.05, fillBelow: '#97f1f9' },
+          { path: 'bg/b22.png', sx: 0.08, baseY: 280, h: 68, sy: 0.08, fillBelow: '#34aff7' },
+          { path: 'bg/b23.png', sx: 0.12, baseY: 268, h: 30, sy: 0.10 },
+          { path: 'bg/b21.png', sx: 0.20, baseY: 218, h: 52, sy: 0.16, fillBelow: '#8ef6ea' },
+          { path: 'bg/b20.png', sx: 0.34, baseY: 94, h: 126, sy: 0.24, fillBelow: '#f4b056' }
+        ]
+      },
+      '3:0': {
+        sky: ['#69c8f0', '#bfe3d6', '#e8f0c8'],
+        sun: { path: 'bg/sun3.png', rx: 0.72, topY: 38, scale: 0.5 },
+        layers: [
+          { path: 'bg/b32.png', sx: 0.06, baseY: 270, h: 224, sy: 0.10, fillBelow: '#e8f0c8' },
+          { path: 'bg/b31.png', sx: 0.18, baseY: 210, h: 86, sy: 0.20, fillBelow: '#56a82a' },
+          { path: 'bg/b30.png', sx: 0.34, baseY: 15, h: 358, sy: 0.32, fillBelow: '#4a8c32' }
+        ]
+      },
+      '5:0': {
+        sky: ['#09c7e7', '#41edf7', '#84faff'],
+        sun: { path: 'bg/sun5.png', rx: 0.65, topY: 38, scale: 0.5 },
+        layers: [
+          { path: 'bg/b53.png', sx: 0.04, baseY: 310, h: 162, sy: 0.06, fillBelow: '#84faff' },
+          { path: 'bg/b52.png', sx: 0.12, baseY: 220, h: 158, sy: 0.14 },
+          { path: 'bg/b51.png', sx: 0.24, baseY: 145, h: 128, sy: 0.24 },
+          { path: 'bg/b50.png', sx: 0.38, baseY: 90, h: 70, sy: 0.34, fillBelow: '#22835b' }
+        ]
+      },
+      '6:0': {
+        sky: ['#306b79', '#30818b', '#30a894'],
+        sun: { path: 'bg/sun6.png', rx: 0.65, topY: 40, scale: 0.5 },
+        layers: [
+          { path: 'bg/b64.png', sx: 0.04, baseY: 300, h: 178, sy: 0.06, fillBelow: '#30a894' },
+          { path: 'bg/b63.png', sx: 0.10, baseY: 220, h: 128, sy: 0.12 },
+          { path: 'bg/b62.png', sx: 0.18, baseY: 175, h: 76, sy: 0.20 },
+          { path: 'bg/b61.png', sx: 0.28, baseY: 100, h: 138, sy: 0.28 },
+          { path: 'bg/b60.png', sx: 0.40, baseY: 50, h: 62, sy: 0.36, fillBelow: '#4a8c52' }
+        ]
+      },
+      '7:0': {
+        sky: ['#28c89a', '#31cb9e', '#6acead'],
+        sun: { path: 'bg/sun7.png', rx: 0.68, topY: 36, scale: 0.5 },
+        layers: [
+          { path: 'bg/b73.png', sx: 0.04, baseY: 345, h: 110, sy: 0.06, fillBelow: '#6acead' },
+          { path: 'bg/b72.png', sx: 0.12, baseY: 275, h: 70, sy: 0.14 },
+          { path: 'bg/b71.png', sx: 0.22, baseY: 228, h: 52, sy: 0.22 },
+          { path: 'bg/b70.png', sx: 0.34, baseY: 155, h: 78, sy: 0.30, fillBelow: '#12d2c3' }
+        ]
+      },
+      '8:0': {
+        sky: ['#dea96b', '#e5c984', '#e5dc8c'],
+        sun: { path: 'bg/sun8.png', rx: 0.72, topY: 34, scale: 0.55 },
+        layers: [
+          { path: 'bg/b83.png', sx: 0.04, baseY: 330, h: 154, sy: 0.06, fillBelow: '#e5dc8c' },
+          { path: 'bg/b82.png', sx: 0.12, baseY: 235, h: 140, sy: 0.14 },
+          { path: 'bg/b81.png', sx: 0.24, baseY: 135, h: 198, sy: 0.24 },
+          { path: 'bg/b80.png', sx: 0.38, baseY: 40, h: 206, sy: 0.34, fillBelow: '#724730' }
+        ]
+      },
+      '8:1': {
+        sky: ['#26adf9', '#4abbf9', '#68c3f4'],
+        sun: { path: 'bg/sun8.png', rx: 0.72, topY: 34, scale: 0.5 },
+        layers: [
+          { path: 'bg/b83-1.png', sx: 0.04, baseY: 330, h: 154, sy: 0.06, fillBelow: '#68c3f4' },
+          { path: 'bg/b82-1.png', sx: 0.12, baseY: 235, h: 134, sy: 0.14 },
+          { path: 'bg/b81-1.png', sx: 0.24, baseY: 135, h: 198, sy: 0.24 },
+          { path: 'bg/b80-1.png', sx: 0.38, baseY: 40, h: 206, sy: 0.34, fillBelow: '#808878' }
+        ]
+      },
+      '8:2': {
+        sky: ['#26adf9', '#4abbf9', '#68c3f4'],
+        layers: [
+          { path: 'bg/b83-2.png', sx: 0.04, baseY: 330, h: 154, sy: 0.06, fillBelow: '#68c3f4' },
+          { path: 'bg/b82-2.png', sx: 0.12, baseY: 235, h: 134, sy: 0.14 },
+          { path: 'bg/b81-2.png', sx: 0.24, baseY: 135, h: 198, sy: 0.24 },
+          { path: 'bg/b80-2.png', sx: 0.38, baseY: 35, h: 206, sy: 0.34, fillBelow: '#037042' }
+        ]
+      },
+      '8:4': {
+        sky: ['#7bb5a3', '#73bbc1', '#d3efbd'],
+        layers: [
+          { path: 'bg/b83-4.png', sx: 0.04, baseY: 270, h: 220, sy: 0.06, fillBelow: '#d3efbd' },
+          { path: 'bg/b82-4.png', sx: 0.12, baseY: 190, h: 226, sy: 0.14 },
+          { path: 'bg/b81-4.png', sx: 0.24, baseY: 115, h: 196, sy: 0.24 },
+          { path: 'bg/b80-4.png', sx: 0.38, baseY: 20, h: 240, sy: 0.32, fillBelow: '#4b443e' }
+        ]
+      },
+      '8:5': {
+        sky: ['#97ece4', '#b3f4f6', '#98ceec'],
+        layers: [
+          { path: 'bg/b83-5.png', sx: 0.04, baseY: 210, h: 304, sy: 0.06, fillBelow: '#98ceec' },
+          { path: 'bg/b82-5.png', sx: 0.12, baseY: 195, h: 144, sy: 0.14 },
+          { path: 'bg/b81-5.png', sx: 0.24, baseY: 105, h: 218, sy: 0.24 },
+          { path: 'bg/b80-5.png', sx: 0.38, baseY: 45, h: 96, sy: 0.32, fillBelow: '#0588d7' }
+        ]
+      },
+      '9:0': {
+        sky: ['#5e90a2', '#689bae', '#b7d6db'],
+        sun: { path: 'bg/sun9.png', rx: 0.70, topY: 38, scale: 0.55 },
+        layers: [
+          { path: 'bg/b93.png', sx: 0.04, baseY: 340, h: 96, sy: 0.06, fillBelow: '#b7d6db' },
+          { path: 'bg/b92.png', sx: 0.12, baseY: 255, h: 118, sy: 0.14 },
+          { path: 'bg/b91.png', sx: 0.24, baseY: 140, h: 198, sy: 0.24 },
+          { path: 'bg/b90.png', sx: 0.38, baseY: 45, h: 176, sy: 0.34, fillBelow: '#725b1c' }
+        ]
+      },
+      '10:0': {
+        sky: ['#ea716b', '#ea8180', '#fa9d99'],
+        sun: { path: 'bg/sun10.png', rx: 0.75, topY: 40, scale: 0.5 },
+        layers: [
+          { path: 'bg/b101.png', sx: 0.08, baseY: 280, h: 162, sy: 0.10, fillBelow: '#fa9d99' },
+          { path: 'bg/b100.png', sx: 0.26, baseY: 135, h: 150, sy: 0.24, fillBelow: '#1e6233' }
+        ]
+      },
+      '11:0': {
+        sky: ['#131329', '#101036', '#080808'],
+        layers: [
+          { path: 'bg/b112.png', sx: 0.04, baseY: 240, h: 256, sy: 0.06, fillBelow: '#080808' },
+          { path: 'bg/b113.png', sx: 0.12, baseY: 140, h: 224, sy: 0.14 },
+          { path: 'bg/b111.png', sx: 0.24, baseY: 135, h: 82, sy: 0.22 },
+          { path: 'bg/b110.png', sx: 0.38, baseY: 35, h: 164, sy: 0.32, fillBelow: '#2b1f06' }
+        ]
+      },
+      '11:1': {
+        sky: ['#26adf9', '#52bcef', '#d5ffeb'],
+        layers: [
+          { path: 'bg/b112-1.png', sx: 0.04, baseY: 300, h: 154, sy: 0.06, fillBelow: '#d5ffeb' },
+          { path: 'bg/b111-1.png', sx: 0.18, baseY: 165, h: 200, sy: 0.18 },
+          { path: 'bg/b110-1.png', sx: 0.34, baseY: 55, h: 172, sy: 0.30, fillBelow: '#5bb251' }
+        ]
+      },
+      '11:2': {
+        sky: ['#cfde63', '#c6e572', '#bfe8f6'],
+        layers: [
+          { path: 'bg/b112-2.png', sx: 0.04, baseY: 260, h: 236, sy: 0.06, fillBelow: '#bfe8f6' },
+          { path: 'bg/b111-2.png', sx: 0.18, baseY: 155, h: 152, sy: 0.18 },
+          { path: 'bg/b110-2.png', sx: 0.34, baseY: 45, h: 188, sy: 0.30, fillBelow: '#283603' }
+        ]
+      },
+      '12:0': {
+        sky: ['#0284c7', '#7dd3fc', '#ddffff'],
+        sun: { path: 'bg/sun12.png', rx: 0.72, topY: 38, scale: 0.55 },
+        layers: [
+          { path: 'bg/b120.png', sx: 0.12, baseY: 185, h: 114, sy: 0.15, fillBelow: '#ddffff' },
+          { path: 'bg/b120.png', sx: 0.26, baseY: 45, h: 114, sy: 0.25, fillBelow: '#bae6fd' }
+        ]
+      },
+      '13:0': {
+        sky: ['#f0fafa', '#e8f8f8', '#e6f8f8'],
+        layers: [
+          { path: 'bg/b130.png', sx: 0.04, baseY: 220, h: 130, sy: 0.05, fillBelow: '#e6f8f8' },
+          { path: 'bg/b131.png', sx: 0.18, baseY: 140, h: 160, sy: 0.18 }
+        ]
+      },
+      '15:0': {
+        sky: ['#282844', '#4f6071', '#15bf40'],
+        sun: { path: 'bg/sun15.png', rx: 0.72, topY: 32, scale: 0.5 },
+        layers: [
+          { path: 'bg/b151.png', sx: 0.08, baseY: 90, h: 450, sy: 0.08, fillBelow: '#556677' },
+          { path: 'bg/b150.png', sx: 0.25, baseY: 75, h: 76, sy: 0.22, fillBelow: '#15bf40' }
+        ]
+      },
+      '16:0': {
+        sky: ['#c78194', '#d694a6', '#e6a0b3'],
+        sun: { path: 'bg/sun160.png', rx: 0.74, topY: 28, scale: 0.65 },
+        layers: [
+          { path: 'bg/b163.png', sx: 0.03, baseY: 160, h: 416, sy: 0.05, fillBelow: '#e6a0b3' },
+          { path: 'bg/b162.png', sx: 0.10, baseY: 215, h: 154, sy: 0.12 },
+          { path: 'bg/b161.png', sx: 0.20, baseY: 140, h: 146, sy: 0.20 },
+          { path: 'bg/b160.png', sx: 0.34, baseY: 25, h: 268, sy: 0.30, fillBelow: '#665065' }
+        ]
+      },
+      '17:0': {
+        sky: ['#8d3cf1', '#9c57f0', '#c29ee4'],
+        sun: { path: 'bg/sun170.png', rx: 0.70, topY: 34, scale: 0.65 },
+        layers: [
+          { path: 'bg/b173.png', sx: 0.03, baseY: 160, h: 416, sy: 0.05, fillBelow: '#c29ee4' },
+          { path: 'bg/b172.png', sx: 0.10, baseY: 215, h: 154, sy: 0.12 },
+          { path: 'bg/b171.png', sx: 0.20, baseY: 140, h: 146, sy: 0.20 },
+          { path: 'bg/b170.png', sx: 0.34, baseY: 25, h: 268, sy: 0.30, fillBelow: '#9cc468' }
+        ]
+      },
+      '18:0': {
+        sky: ['#dc505d', '#f28197', '#ffbcce'],
+        sun: { path: 'bg/sun18.png', rx: 0.70, topY: 36, scale: 0.6 },
+        layers: [
+          { path: 'bg/b183.png', sx: 0.03, baseY: 160, h: 416, sy: 0.05, fillBelow: '#ffbcce' },
+          { path: 'bg/b182.png', sx: 0.10, baseY: 215, h: 154, sy: 0.12 },
+          { path: 'bg/b181.png', sx: 0.20, baseY: 140, h: 146, sy: 0.20 },
+          { path: 'bg/b180.png', sx: 0.34, baseY: 25, h: 268, sy: 0.30, fillBelow: '#472231' }
+        ]
+      },
+      '19:0': {
+        sky: ['#c86060', '#c35252', '#c73030'],
+        sun: { path: 'bg/sun190.png', rx: 0.72, topY: 38, scale: 0.6 },
+        layers: [
+          { path: 'bg/b194.png', sx: 0.04, baseY: 325, h: 122, sy: 0.05, fillBelow: '#c73030' },
+          { path: 'bg/b193.png', sx: 0.10, baseY: 295, h: 30, sy: 0.08 },
+          { path: 'bg/b192.png', sx: 0.18, baseY: 235, h: 64, sy: 0.14 },
+          { path: 'bg/b191.png', sx: 0.26, baseY: 185, h: 52, sy: 0.20 },
+          { path: 'bg/b190.png', sx: 0.36, baseY: 60, h: 126, sy: 0.28, fillBelow: '#bf9370' }
+        ]
       }
     };
 
-    // Helper: Vẽ vật thể bầu trời (Mặt Trời, Mặt Trăng, Hành tinh xa)
-    const drawSkyObject = (texPath, baseX, baseY, scale = 0.5, scrollFactor = 0.02) => {
-      const img = assets.tex(texPath);
-      if (!img || img.naturalWidth <= 0) return;
-      const w = img.naturalWidth * scale;
-      const h = img.naturalHeight * scale;
-      const x = baseX - camOffX * scrollFactor;
-      const y = baseY - camOffY * scrollFactor;
-      ctx.drawImage(img, x, y, w, h);
-    };
+    return BG_TABLE[`${bgId}:${bgType}`] || BG_TABLE[`${bgId}:0`] || BG_TABLE['0:0'];
+  }
 
-    // 1. BẦU TRỜI & NỀN MÀU THEO BGID / HÀNH TINH
-    let skyTop = '#0284c7', skyMid = '#38bdf8', skyBot = '#bae6fd';
-    if (bgId === 1) { // Rừng nấm Trái Đất
-      skyTop = '#0369a1'; skyMid = '#38bdf8'; skyBot = '#dbeafe';
-    } else if (bgId === 2) { // Biển / Đảo Kame
-      skyTop = '#0284c7'; skyMid = '#38bdf8'; skyBot = '#e0f2fe';
-    } else if (bgId === 3) { // Rừng Karin
-      skyTop = '#0369a1'; skyMid = '#0284c7'; skyBot = '#bae6fd';
-    } else if (bgId === 5 || bgId === 6 || bgId === 7 || theme === 'namek') { // Namếc
-      skyTop = '#0f766e'; skyMid = '#14b8a6'; skyBot = '#99f6e4';
-    } else if (bgId === 8 || bgId === 9 || theme === 'xayda') { // Xayda
-      skyTop = '#7c2d12'; skyMid = '#c2410c'; skyBot = '#fed7aa';
-    } else if (bgId === 10) { // Thành phố Vegeta
-      skyTop = '#1e1b4b'; skyMid = '#3730a3'; skyBot = '#818cf8';
-    } else if (bgId === 11) { // Vách núi đen
-      skyTop = '#18181b'; skyMid = '#27272a'; skyBot = '#52525b';
-    } else if (bgId === 12) { // Thần điện / Tháp Karin
-      skyTop = '#0284c7'; skyMid = '#38bdf8'; skyBot = '#f8fafc';
-    } else if (bgId === 13) { // Phòng tập thời gian
-      skyTop = '#fafaf9'; skyMid = '#f5f5f4'; skyBot = '#e7e5e4';
-    } else if (bgId === 15) { // Võ đài Hạt Mít
-      skyTop = '#1e3a8a'; skyMid = '#2563eb'; skyBot = '#93c5fd';
-    } else if (bgId === 16) { // Hành tinh Bill
-      skyTop = '#1e1b4b'; skyMid = '#4c1d95'; skyBot = '#7c3aed';
-    } else if (bgId === 17) { // Hành tinh ngục tù
-      skyTop = '#450a0a'; skyMid = '#831843'; skyBot = '#1e1b4b';
-    } else if (bgId === 18) { // Rừng nguyên thủy
-      skyTop = '#14532d'; skyMid = '#16a34a'; skyBot = '#86efac';
-    } else if (bgId === 19) { // Địa ngục
-      skyTop = '#3b0764'; skyMid = '#6b21a8'; skyBot = '#831843';
-    }
+  // ==================== VẼ PARALLAX NỀN TRỜI 3 HÀNH TINH & ĐA VŨ TRỤ (CHUẨN 100% TEA MOBI / TORI) ====================
+  renderParallaxBackground(ctx, mapCfg) {
+    const toriMap = this._resolveToriMap(mapCfg);
+    const bgDef = this._getBgDefinition(mapCfg, toriMap);
+    const z = this.worldZoom || 1;
+    const camOffX = Math.max(0, this.camX - this.vw / (2 * z));
+    const camOffY = Math.max(0, this.camY - this.vh / (2 * z) - 24);
 
+    // 1. NỀN TRỜI ĐỒNG BỘ MÀU ĐỈNH LỚP MÂY ĐỂ KHÔNG TẠO ĐƯỜNG CẮT ĐỘT NGỘT
     const skyGrad = ctx.createLinearGradient(0, 0, 0, this.vh);
-    skyGrad.addColorStop(0, skyTop);
-    skyGrad.addColorStop(0.55, skyMid);
-    skyGrad.addColorStop(1, skyBot);
+    skyGrad.addColorStop(0, bgDef.sky[0]);
+    skyGrad.addColorStop(0.55, bgDef.sky[1]);
+    skyGrad.addColorStop(1, bgDef.sky[2]);
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, this.vw, this.vh);
 
-    // 2. CÁC LỚP PARALLAX CHUẨN GỐC NRO / TORI (b00, b01, b02, b03, b80, b110, b160, b170, b180, b190)
-    if (bgId === 0) { // Đồi núi Trái Đất (Nhà Gôhan, Làng Aru, Đồi hoa cúc, Thung lũng tre...)
-      drawSkyObject('bg/sun0.png', this.vw * 0.72, 45, 0.5, 0.015);
-      drawParallaxStrip('bg/b00-5.png', 0.04, 380, 160, 0.08); // Mây trời bồng bềnh tầng cao
-      drawParallaxStrip('bg/b00-2.png', 0.10, 240, 160, 0.15); // Dãy núi đá xa
-      drawParallaxStrip('bg/b00-3.png', 0.20, 160, 160, 0.25); // Vách đá nhọn trung cảnh
-      drawParallaxStrip('bg/b00-1.png', 0.35, 90, 160, 0.35);  // Đồi cỏ xanh
-      drawParallaxStrip('bg/b00-4.png', 0.50, 20, 160, 0.45);  // Cánh đồng cận cảnh sát mặt đất
-    } else if (bgId === 1) { // Rừng Nấm / Trái Đất Rừng (Rừng nấm, Rừng xương, Bamboo)
-      drawSkyObject('bg/sun1.png', this.vw * 0.65, 50, 0.5, 0.015);
-      drawParallaxStrip('bg/b01-5.png', 0.04, 380, 146, 0.08); // Mây tầng cao
-      drawParallaxStrip('bg/b01-3.png', 0.10, 240, 154, 0.15); // Đồi xa sáng
-      drawParallaxStrip('bg/b01-2.png', 0.20, 160, 146, 0.25); // Đồi nấm trung cảnh
-      drawParallaxStrip('bg/b01-4.png', 0.35, 90, 146, 0.35);  // Cây nấm xanh
-      drawParallaxStrip('bg/b01-1.png', 0.50, 20, 146, 0.45);  // Thân nấm & đất cận cảnh
-    } else if (bgId === 2) { // Biển & Đảo Kame
-      drawSkyObject('bg/sun2.png', this.vw * 0.78, 40, 0.5, 0.012);
-      drawParallaxStrip('bg/b02-5.png', 0.04, 380, 154, 0.08); // Mây trời trôi nhẹ
-      drawParallaxStrip('bg/b02-3.png', 0.10, 240, 146, 0.15); // Đường chân trời xa
-      drawParallaxStrip('bg/b02-2.png', 0.20, 160, 154, 0.25); // Quần đảo xa
-      drawParallaxStrip('bg/b02-1.png', 0.35, 90, 154, 0.35);  // Mặt nước biển dập dềnh
-      drawParallaxStrip('bg/b02-4.png', 0.50, 20, 154, 0.45);  // Bờ cát xanh cận cảnh
-    } else if (bgId === 3) { // Rừng Karin & Đông Karin
-      drawSkyObject('bg/sun3.png', this.vw * 0.70, 45, 0.5, 0.015);
-      drawParallaxStrip('bg/b03-1.png', 0.05, 160, 120, 0.10);
-      drawParallaxStrip('bg/b03-2.png', 0.12, 110, 120, 0.18);
-      drawParallaxStrip('bg/b03-3.png', 0.22, 70, 114, 0.28);
-      drawParallaxStrip('bg/b03-4.png', 0.36, 40, 120, 0.40);
-      drawParallaxStrip('bg/b03-5.png', 0.52, 15, 120, 0.55);
-    } else if (bgId === 5) { // Thung lũng Namếc
-      drawSkyObject('bg/sun5.png', this.vw * 0.60, 40, 0.55, 0.015);
-      drawParallaxStrip('bg/b01-2.png', 0.12, 120, 146, 0.18);
-      drawParallaxStrip('bg/b50.png', 0.28, 50, 70, 0.35);
-    } else if (bgId === 6) { // Thung lũng Maima
-      drawSkyObject('bg/sun6.png', this.vw * 0.62, 42, 0.55, 0.015);
-      drawParallaxStrip('bg/b01-2.png', 0.12, 120, 146, 0.18);
-      drawParallaxStrip('bg/b60.png', 0.28, 55, 62, 0.35);
-    } else if (bgId === 7) { // Đảo Guru
-      drawSkyObject('bg/sun7.png', this.vw * 0.68, 38, 0.55, 0.015);
-      drawParallaxStrip('bg/b01-3.png', 0.15, 110, 154, 0.22);
-      drawParallaxStrip('bg/b70.png', 0.30, 50, 78, 0.38);
-    } else if (bgId === 8) { // Xayda: Làng Kakarot / Đồi hoang / Làng Plant
-      drawSkyObject('bg/sun8.png', this.vw * 0.72, 35, 0.55, 0.015);
-      drawParallaxStrip('bg/b80-1.png', 0.08, 280, 206, 0.12); // Bầu trời & núi đỏ xa
-      drawParallaxStrip('bg/b80-2.png', 0.20, 170, 206, 0.22); // Vách đá nhọn Xayda
-      drawParallaxStrip('bg/b80-4.png', 0.38, 70, 322, 0.38);  // Đồi miệng núi lửa
-      drawParallaxStrip('bg/b80-5.png', 0.55, 10, 96, 0.50);   // Rìa đá cận cảnh
-    } else if (bgId === 9) { // Xayda: Rừng nguyên sinh
-      drawSkyObject('bg/sun9.png', this.vw * 0.70, 38, 0.55, 0.015);
-      drawParallaxStrip('bg/b80-1.png', 0.10, 130, 206, 0.16);
-      drawParallaxStrip('bg/b90.png', 0.30, 45, 176, 0.38);
-    } else if (bgId === 10) { // Thành phố Vegeta
-      drawSkyObject('bg/sun10.png', this.vw * 0.75, 42, 0.5, 0.015);
-      drawParallaxStrip('bg/b10.png', 0.15, 90, 176, 0.22);
-      drawParallaxStrip('bg/b100.png', 0.32, 45, 176, 0.38);
-    } else if (bgId === 11) { // Vách núi đen
-      drawParallaxStrip('bg/b110-1.png', 0.12, 110, 164, 0.18);
-      drawParallaxStrip('bg/b110-2.png', 0.24, 70, 164, 0.30);
-      drawParallaxStrip('bg/b111-1.png', 0.40, 35, 164, 0.45);
-    } else if (bgId === 12) { // Thần Điện & Tháp Karin
-      drawSkyObject('bg/sun12.png', this.vw * 0.70, 40, 0.5, 0.012);
-      drawParallaxStrip('bg/b12.png', 0.10, 130, 114, 0.15);
-      drawParallaxStrip('bg/b120.png', 0.25, 60, 114, 0.30);
-    } else if (bgId === 13) { // Phòng tập thời gian
-      drawParallaxStrip('bg/b13.png', 0.10, 90, 130, 0.15);
-      drawParallaxStrip('bg/b130.png', 0.25, 45, 130, 0.30);
-    } else if (bgId === 15) { // Võ đài Hạt Mít
-      drawParallaxStrip('bg/b150.png', 0.15, 80, 76, 0.22);
-      drawParallaxStrip('bg/b151.png', 0.30, 40, 76, 0.38);
-    } else if (bgId === 16) { // Hành tinh Bill
-      drawSkyObject('bg/sun160.png', this.vw * 0.74, 30, 0.65, 0.012);
-      drawParallaxStrip('bg/b160.png', 0.08, 140, 268, 0.14);
-      drawParallaxStrip('bg/b161.png', 0.20, 85, 268, 0.25);
-      drawParallaxStrip('bg/b162.png', 0.36, 40, 268, 0.40);
-    } else if (bgId === 17) { // Hành tinh ngục tù
-      drawSkyObject('bg/sun170.png', this.vw * 0.68, 35, 0.65, 0.012);
-      drawParallaxStrip('bg/b170.png', 0.08, 135, 268, 0.14);
-      drawParallaxStrip('bg/b171.png', 0.22, 80, 268, 0.26);
-      drawParallaxStrip('bg/b172.png', 0.40, 35, 268, 0.42);
-    } else if (bgId === 18) { // Rừng nguyên thủy
-      drawSkyObject('bg/sun18.png', this.vw * 0.70, 38, 0.6, 0.012);
-      drawParallaxStrip('bg/b180.png', 0.10, 130, 268, 0.16);
-      drawParallaxStrip('bg/b181.png', 0.24, 75, 268, 0.28);
-      drawParallaxStrip('bg/b182.png', 0.42, 30, 268, 0.45);
-    } else if (bgId === 19) { // Địa ngục
-      drawSkyObject('bg/sun190.png', this.vw * 0.72, 40, 0.6, 0.012);
-      drawParallaxStrip('bg/b190.png', 0.08, 120, 126, 0.14);
-      drawParallaxStrip('bg/b191.png', 0.20, 75, 126, 0.25);
-      drawParallaxStrip('bg/b192.png', 0.36, 40, 126, 0.40);
-      drawParallaxStrip('bg/b193.png', 0.50, 15, 126, 0.52);
-    } else {
-      // Mặc định Trái Đất
-      drawSkyObject('bg/sun0.png', this.vw * 0.72, 45, 0.5, 0.015);
-      drawParallaxStrip('bg/b00-1.png', 0.04, 180, 160, 0.10);
-      drawParallaxStrip('bg/b00-2.png', 0.10, 120, 160, 0.18);
-      drawParallaxStrip('bg/b00-3.png', 0.20, 80, 160, 0.28);
-      drawParallaxStrip('bg/b00-4.png', 0.36, 45, 160, 0.40);
-      drawParallaxStrip('bg/b00-5.png', 0.52, 20, 160, 0.55);
+    // 2. VẬT THỂ BẦU TRỜI (MẶT TRỜI / TRĂNG)
+    if (bgDef.sun) {
+      const sunImg = assets.tex(bgDef.sun.path);
+      if (sunImg && sunImg.naturalWidth > 0) {
+        const sw = sunImg.naturalWidth * (bgDef.sun.scale || 0.5);
+        const sh = sunImg.naturalHeight * (bgDef.sun.scale || 0.5);
+        const sx = Math.round(this.vw * bgDef.sun.rx - camOffX * 0.015);
+        const sy = Math.round(bgDef.sun.topY - camOffY * 0.015);
+        ctx.drawImage(sunImg, sx, sy, sw, sh);
+      }
+    }
+
+    // 3. CÁC LỚP PARALLAX TỪ XA ĐẾN GẦN (CHỐNG RẠN DỌC VỚI LÁT GẠCH W+1px VÀ LẤP KÍN ĐÁY DƯỚI)
+    for (let i = 0; i < bgDef.layers.length; i++) {
+      const layer = bgDef.layers[i];
+      const img = assets.tex(layer.path);
+      if (!img || img.naturalWidth <= 0) continue;
+      const w = img.naturalWidth;
+      const h = layer.h || img.naturalHeight;
+      const shiftX = ((camOffX * layer.sx) % w + w) % w;
+      const drawY = layer.baseY - Math.min(80, camOffY * layer.sy);
+      const cy = Math.round(this.vh - drawY - h);
+      if (layer.fillBelow && cy + h < this.vh) {
+        ctx.fillStyle = layer.fillBelow;
+        ctx.fillRect(0, cy + h - 1, this.vw, this.vh - (cy + h) + 2);
+      }
+      for (let x = Math.floor(-shiftX); x < this.vw; x += w) {
+        ctx.drawImage(img, x, cy, w + 1, h);
+      }
     }
   }
 
   // ==================== VẼ LỚP BẢN ĐỒ CHÍNH (CHUẨN 100% TEA MOBI / TORI) ====================
   renderMapMainLayer(ctx, mapCfg) {
     const fireFrame = (Math.floor(this.animClock * 10) % 4) + 1;
-    const toriMap = (mapCfg.toriMapId !== undefined ? getToriMap(mapCfg.toriMapId) : null)
-      || getToriMap(mapCfg.id)
-      || getToriMapByName(mapCfg.name);
+    const toriMap = this._resolveToriMap(mapCfg);
 
     // 1. VẼ CẢNH VẬT BACKGROUND ITEM NGUYÊN BẢN (LAYER 1 & 2: NHÀ CỬA, CÂY CỐI, HOA ĐÁ PHÍA SAU)
     if (toriMap && toriMap.bgItems && toriMap.bgItems.length > 0) {
@@ -2251,42 +2501,64 @@ export class GameEngine {
       }
     }
 
-    // 2. VẼ TILE NỀN ĐẤT & MẶT ĐẤT NGUYÊN BẢN TỪ TILESET (CHÍNH XÁC TỪNG Ô 24PX)
+    // 2. VẼ TILE NỀN ĐẤT & MẶT ĐẤT NGUYÊN BẢN TỪ TILESET (KHỚP PIXEL, KHÔNG KẼ HỞ 1PX, CHE KÍN VIỀN 39)
     let hasOfficialTiles = false;
     if (toriMap && toriMap.tiles && toriMap.tiles.length > 0 && toriMap.tileID) {
       hasOfficialTiles = true;
+      const z = this.worldZoom || 1;
       const tmw = toriMap.tmw;
       const tmh = toriMap.tmh;
       const tileID = toriMap.tileID;
       const mapH = toriMap.height;
+      const camLeft = this.camX - this.vw / (2 * z);
+      const camBot = this.camY - this.vh / (2 * z);
 
-      const minTileX = Math.max(0, Math.floor((this.camX - this.vw / 2 - 48) / 24));
-      const maxTileX = Math.min(tmw - 1, Math.ceil((this.camX + this.vw / 2 + 48) / 24));
-      const minTileY = 0;
-      const maxTileY = tmh - 1;
+      const minTileX = Math.max(0, Math.floor((camLeft - 48) / 24));
+      const maxTileX = Math.min(tmw - 1, Math.ceil((camLeft + this.vw / z + 48) / 24));
 
-      for (let ty = minTileY; ty <= maxTileY; ty++) {
+      const prevSmooth = ctx.imageSmoothingEnabled;
+      ctx.imageSmoothingEnabled = false;
+      for (let ty = 0; ty < tmh; ty++) {
         const rowIdx = ty * tmw;
         const wy = mapH - (ty + 1) * 24;
-        const vy = wy - (this.camY - this.vh / 2);
-        if (vy + 24 < -48 || vy > this.vh + 48) continue;
+        const vy = (wy - camBot) * z;
+        if (vy + 24 * z < -48 || vy > this.vh + 48) continue;
+
+        const py0 = Math.floor(this.vh - vy - 24 * z);
+        const py1 = Math.ceil(this.vh - vy);
+        const ph = Math.max(1, py1 - py0);
 
         for (let tx = minTileX; tx <= maxTileX; tx++) {
-          const tVal = toriMap.tiles[rowIdx + tx];
-          if (tVal <= 0) continue;
+          let tVal = toriMap.tiles[rowIdx + tx];
+          if (tVal === 39 || (ty === tmh - 1 && tVal <= 0)) {
+            const srcTy = (ty === tmh - 1 && ty > 0) ? tmh - 2 : ty;
+            const srcTx = tx === 0 && tmw > 1 ? 1 : (tx === tmw - 1 && tmw > 1 ? tmw - 2 : tx);
+            const neighbor = toriMap.tiles[srcTy * tmw + srcTx];
+            if (neighbor > 0 && neighbor !== 39) tVal = neighbor;
+          }
+          if (tVal <= 0 || tVal === 39) continue;
+
+          const tileImg = assets.tex(`tile/${tileID}_${tVal}.png`);
+          if (!tileImg || tileImg.naturalWidth <= 0) continue;
+
           const wx = tx * 24;
-          this.drawWorldTex(ctx, `tile/${tileID}_${tVal}.png`, wx, wy, 24, 24);
+          const px0 = Math.floor((wx - camLeft) * z);
+          const px1 = Math.ceil((wx + 24 - camLeft) * z);
+          const pw = Math.max(1, px1 - px0);
+          ctx.drawImage(tileImg, px0, py0, pw, ph);
         }
       }
+      ctx.imageSmoothingEnabled = prevSmooth;
     }
 
     // Fallback nền đất mượt mà NẾU bản đồ không có tileset chính thức từ TORI
     if (!hasOfficialTiles) {
+      const z = this.worldZoom || 1;
       const theme = mapCfg.planetTheme || 'traidat';
-      const camOffX = this.camX - this.vw / 2;
+      const camOffX = this.camX - this.vw / (2 * z);
       const maxTiles = Math.ceil(mapCfg.width / 48) + 3;
       const startI = Math.max(-2, Math.floor((camOffX - 60) / 48));
-      const endI = Math.min(maxTiles, Math.ceil((camOffX + this.vw + 60) / 48));
+      const endI = Math.min(maxTiles, Math.ceil((camOffX + this.vw / z + 60) / 48));
 
       if (theme === 'xayda') {
         for (let i = startI; i < endI; i++) {
@@ -2326,9 +2598,7 @@ export class GameEngine {
 
   // ==================== VẼ LỚP TIỀN CẢNH CHE PHỦ TRƯỚC NHÂN VẬT (CHUẨN 100% TEA MOBI / TORI) ====================
   renderMapForegroundLayer(ctx, mapCfg) {
-    const toriMap = (mapCfg.toriMapId !== undefined ? getToriMap(mapCfg.toriMapId) : null)
-      || getToriMap(mapCfg.id)
-      || getToriMapByName(mapCfg.name);
+    const toriMap = this._resolveToriMap(mapCfg);
 
     // VẼ CẢNH VẬT TIỀN CẢNH (LAYER 3 & 4: BỤI CỎ, HOA TRẮNG, CÂY PHÍA TRƯỚC NHÂN VẬT)
     if (toriMap && toriMap.bgItems && toriMap.bgItems.length > 0) {
@@ -2368,7 +2638,7 @@ export class GameEngine {
       if (typeof wp.groundGlowX === 'number') {
         const gTop = this.getGroundTopAt(wp.groundGlowX, mapCfg);
         const gv = this.worldToView(wp.groundGlowX, gTop);
-        if (gv.vx > -60 && gv.vx < VIRTUAL_W + 60) {
+        if (gv.vx > -60 && gv.vx < this.vw + 60) {
           const pulse = 0.55 + Math.sin(this.animClock * 5) * 0.2;
           ctx.save();
           ctx.globalAlpha = pulse;
@@ -2383,7 +2653,7 @@ export class GameEngine {
 
       const sr = wp.signRect;
       const { vx, vy } = this.worldToView(sr.x, sr.y);
-      if (vx + sr.w < -20 || vx > VIRTUAL_W + 20) continue;
+      if (vx + sr.w < -20 || vx > this.vw + 20) continue;
 
       // Đúng chuẩn: nền đen bán trong suốt rgba(0,0,0,0.5) 230x60 + chữ trắng viền mảnh chính giữa!
       this.hud.fillRectGdx(ctx, vx, vy, sr.w, sr.h, 'rgba(0, 0, 0, 0.52)', null);
@@ -2400,14 +2670,13 @@ export class GameEngine {
   // ==================== VẼ NPC CHUẨN MODULAR ====================
   renderNpcs(ctx) {
     const mapCfg = MAPS_CONFIG[this.currentMapId] || MAPS_CONFIG[0];
-    const camOffX = this.camX - 510;
+    const z = this.worldZoom || 1;
+    const camLeft = this.camX - this.vw / (2 * z);
     const bob = Math.floor(this.animClock * 3) % 2 === 0 ? 0 : -1.2;
     const quest = STORY_QUESTS.find((q) => q.id === this.player.questId);
     const curStep = quest ? quest.steps[this.player.questStep || 0] : null;
 
-    const toriMap = (mapCfg.toriMapId !== undefined ? getToriMap(mapCfg.toriMapId) : null)
-      || getToriMap(mapCfg.id)
-      || getToriMapByName(mapCfg.name);
+    const toriMap = this._resolveToriMap(mapCfg);
     const hasBgTree = toriMap && toriMap.bgItems && toriMap.bgItems.some((it) => BG_ITEM_TEMPLATES[it.id]?.idImage === 100);
     const hasBgChest = toriMap && toriMap.bgItems && toriMap.bgItems.some((it) => BG_ITEM_TEMPLATES[it.id]?.idImage === 99);
 
@@ -2415,7 +2684,7 @@ export class GameEngine {
       const npc = this.npcs[i];
       if (npc.kind === 'meat' && npc.eaten) continue;
       // Frustum Culling cho NPC nằm ngoài tầm nhìn Camera
-      if (npc.x < camOffX - 180 || npc.x > camOffX + VIRTUAL_W + 180) continue;
+      if (npc.x < camLeft - 180 || npc.x > camLeft + this.vw / z + 180) continue;
 
       let headTopY = npc.y + 72;
 
@@ -2457,8 +2726,8 @@ export class GameEngine {
         }
       } else if (npc.kind === 'meat') {
         const img = assets.tex(npc.tex);
-        const iw = img ? img.naturalWidth * 0.55 : 42;
-        const ih = img ? img.naturalHeight * 0.55 : 38;
+        const iw = img ? img.naturalWidth * 0.95 : 32;
+        const ih = img ? img.naturalHeight * 0.95 : 24;
         this.drawWorldTex(ctx, npc.tex, npc.x - iw / 2, npc.y, iw, ih);
         headTopY = npc.y + ih + 8;
       } else if (npc.kind === 'modular') {
@@ -2508,12 +2777,13 @@ export class GameEngine {
 
   // ==================== VẼ QUÁI VẬT & BOSS (100% SPRITE THẬT!) ====================
   renderMonsters(ctx) {
+    const z = this.worldZoom || 1;
     for (let i = 0; i < this.monsters.length; i++) {
       const m = this.monsters[i];
       if (m.dead) continue;
 
       const { vx, vy } = this.worldToView(m.x, m.y);
-      if (vx < -160 || vx > VIRTUAL_W + 160) continue;
+      if (vx < -160 || vx > this.vw + 160) continue;
 
       let topOffset = 58;
       // Kiểm tra hướng gốc của từng sprite (nativeLeft: true thì đi sang phải cần flip, ngược lại đi sang trái cần flip)
@@ -2562,9 +2832,9 @@ export class GameEngine {
         if (img) {
           const fh = img.naturalHeight / m.frameCount;
           const fIdx = Math.floor(this.animClock * 8 + i) % m.frameCount;
-          const dw = m.drawW;
-          const dh = m.drawH;
-          const cy = VIRTUAL_H - vy - dh;
+          const dw = m.drawW * z;
+          const dh = m.drawH * z;
+          const cy = this.vh - vy - dh;
           if (flipX) {
             ctx.save();
             ctx.translate(vx + dw / 2, cy);
@@ -2574,7 +2844,7 @@ export class GameEngine {
           } else {
             ctx.drawImage(img, 0, fIdx * fh, img.naturalWidth, fh, vx - dw / 2, cy, dw, dh);
           }
-          topOffset = dh + 6;
+          topOffset = m.drawH + 6;
         }
       } else if (m.renderType === 'caitrang' && m.caitrangKey) {
         if (m.isBoss) {
@@ -2606,18 +2876,18 @@ export class GameEngine {
         ctx.strokeStyle = '#facc15';
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.ellipse(vx, VIRTUAL_H - vy - 28, 32, 12, 0, 0, Math.PI * 2);
+        ctx.ellipse(vx, this.vh - vy - 28 * z, 32 * z, 12 * z, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
       if ((m.sleepTimer || 0) > 0) {
-        this.hud.drawText(ctx, '💤 Zzz', vx, vy + topOffset + 18, { size: 11, color: '#e879f9', align: 'center' });
+        this.hud.drawText(ctx, '💤 Zzz', vx, vy + (topOffset + 18) * z, { size: 11, color: '#e879f9', align: 'center' });
       }
 
       const barW = m.isBoss ? 76 : 46;
       const barH = m.isBoss ? 7 : 5;
       const hpRatio = m.maxHp > 0 ? Math.max(0, m.hp / m.maxHp) : 0;
-      const headY = vy + topOffset;
+      const headY = vy + topOffset * z;
 
       this.hud.fillRectGdx(ctx, vx - barW / 2, headY, barW, barH, '#111827', '#000000', 1);
       this.hud.fillRectGdx(ctx, vx - barW / 2 + 1, headY + 1, (barW - 2) * hpRatio, barH - 2, m.isBoss ? '#f59e0b' : '#ef4444', null);
@@ -2890,28 +3160,30 @@ export class GameEngine {
     });
 
     // 6. Khiên Năng Lượng nếu đang bật
+    const z = this.worldZoom || 1;
     const { vx, vy } = this.worldToView(p.x, p.y);
     if (p.shieldTimer > 0) {
       ctx.save();
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
       ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2.5 * z;
       ctx.beginPath();
-      ctx.arc(vx, VIRTUAL_H - (vy + 34), 42, 0, Math.PI * 2);
+      ctx.arc(vx, this.vh - (vy + 34 * z), 42 * z, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
     }
 
     // 7. Tên nhân vật & Bong bóng Chat trên đầu
-    this.hud.drawText(ctx, p.isFused ? `[Hợp Thể] ${p.name}` : p.name, vx, vy + topH, {
+    const headTop = vy + topH * z;
+    this.hud.drawText(ctx, p.isFused ? `[Hợp Thể] ${p.name}` : p.name, vx, headTop, {
       size: 11.5, color: '#86efac', align: 'center'
     });
 
     if (p.chatBubble) {
       const bw = Math.max(90, p.chatBubble.text.length * 7.5 + 24);
-      this.hud.fillRectGdx(ctx, vx - bw / 2, vy + topH + 16, bw, 28, '#ffffff', '#000000', 2);
-      this.hud.drawText(ctx, p.chatBubble.text, vx, vy + topH + 25, {
+      this.hud.fillRectGdx(ctx, vx - bw / 2, headTop + 16, bw, 28, '#ffffff', '#000000', 2);
+      this.hud.drawText(ctx, p.chatBubble.text, vx, headTop + 25, {
         size: 11, color: '#111827', stroke: null, strokeWidth: 0, align: 'center'
       });
     }
@@ -2933,6 +3205,7 @@ export class GameEngine {
   renderDeTu(ctx) {
     const d = this.player.detu;
     if (!d) return;
+    const z = this.worldZoom || 1;
     const topH = this.drawModularCharacter(ctx, {
       wx: d.x,
       wy: d.y,
@@ -2946,7 +3219,7 @@ export class GameEngine {
       scale: 0.42
     });
     const { vx, vy } = this.worldToView(d.x, d.y);
-    this.hud.drawText(ctx, d.name, vx, vy + topH, { size: 10, color: '#67e8f9', align: 'center' });
+    this.hud.drawText(ctx, d.name, vx, vy + topH * z, { size: 10, color: '#67e8f9', align: 'center' });
   }
 
   // ==================== VẬT PHẨM RƠI, CHƯỞNG KHÍ & HIỆU ỨNG ====================
@@ -2964,18 +3237,19 @@ export class GameEngine {
   }
 
   renderProjectilesAndEffects(ctx) {
+    const z = this.worldZoom || 1;
     // Tia Chưởng Kamejoko / Antomic / Masenko & Quả Cầu Kênh Khi
     for (let i = 0; i < this.projectiles.length; i++) {
       const pr = this.projectiles[i];
       const { vx, vy } = this.worldToView(pr.x, pr.y);
-      const cy = VIRTUAL_H - vy;
+      const cy = this.vh - vy;
 
       if (pr.kind === 'beam') {
         const startV = this.worldToView(pr.startX, pr.startY);
-        const scy = VIRTUAL_H - startV.vy;
+        const scy = this.vh - startV.vy;
         ctx.save();
         ctx.strokeStyle = pr.color;
-        ctx.lineWidth = 22;
+        ctx.lineWidth = 22 * z;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(startV.vx, scy);
@@ -2983,7 +3257,7 @@ export class GameEngine {
         ctx.stroke();
 
         ctx.strokeStyle = pr.core;
-        ctx.lineWidth = 10;
+        ctx.lineWidth = 10 * z;
         ctx.beginPath();
         ctx.moveTo(startV.vx, scy);
         ctx.lineTo(vx, cy);
@@ -2998,7 +3272,7 @@ export class GameEngine {
           ctx.save();
           ctx.translate(vx, cy);
           if (pr.vx < 0) ctx.scale(-1, 1);
-          ctx.drawImage(headImg, 0, fIdx * fh, headImg.naturalWidth, fh, -30, -28, 60, 56);
+          ctx.drawImage(headImg, 0, fIdx * fh, headImg.naturalWidth, fh, -30 * z, -28 * z, 60 * z, 56 * z);
           ctx.restore();
         }
         const origImg = assets.tex('hieuung/hieuungkynang/e_2.png');
@@ -3008,24 +3282,24 @@ export class GameEngine {
           ctx.save();
           ctx.translate(startV.vx, scy);
           if (pr.vx < 0) ctx.scale(-1, 1);
-          ctx.drawImage(origImg, 0, fIdx * fh, origImg.naturalWidth, fh, -26, -26, 52, 52);
+          ctx.drawImage(origImg, 0, fIdx * fh, origImg.naturalWidth, fh, -26 * z, -26 * z, 52 * z, 52 * z);
           ctx.restore();
         }
       } else if (pr.kind === 'orb') {
         ctx.save();
-        const grad = ctx.createRadialGradient(vx, cy, 8, vx, cy, 48);
+        const grad = ctx.createRadialGradient(vx, cy, 8 * z, vx, cy, 48 * z);
         grad.addColorStop(0, '#ffffff');
         grad.addColorStop(0.45, pr.color);
         grad.addColorStop(1, 'rgba(37, 99, 235, 0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.arc(vx, cy, 48, 0, Math.PI * 2);
+        ctx.arc(vx, cy, 48 * z, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
     }
 
-    // Hiệu ứng Nổ / Đánh trúng / Dịch chuyển / Thái Dương Hạ San (Dùng bom1/bom2 chuẩn, xoá nồi cơm điện Mafuba!)
+    // Hiệu ứng Nổ / Đánh trúng / Dịch chuyển / Thái Dương Hạ San
     for (let i = 0; i < this.skillEffects.length; i++) {
       const ef = this.skillEffects[i];
       if (ef.type === 'HitSpark') {
@@ -3033,7 +3307,7 @@ export class GameEngine {
         if (sparkImg) {
           const fh = sparkImg.naturalHeight / 4;
           const { vx, vy } = this.worldToView(ef.x, ef.y);
-          ctx.drawImage(sparkImg, 0, 2 * fh, sparkImg.naturalWidth, fh, vx - 22, VIRTUAL_H - vy - 22, 44, 44);
+          ctx.drawImage(sparkImg, 0, 2 * fh, sparkImg.naturalWidth, fh, vx - 22 * z, this.vh - vy - 22 * z, 44 * z, 44 * z);
         }
       } else if (ef.type === 'Explosion') {
         const ratio = ef.timer / ef.duration;
@@ -3105,8 +3379,9 @@ export class GameEngine {
   }
 
   _handleWorldTap(gx, gy) {
-    const wx = gx + (this.camX - this.vw / 2);
-    const wy = gy + (this.camY - this.vh / 2);
+    const z = this.worldZoom || 1;
+    const wx = (this.camX - this.vw / (2 * z)) + gx / z;
+    const wy = (this.camY - this.vh / (2 * z)) + gy / z;
     const mapCfg = MAPS_CONFIG[this.currentMapId] || MAPS_CONFIG[0];
 
     // 1. Click vào bảng tên Waypoint khi đang đứng gần cửa / rìa map
@@ -3166,8 +3441,8 @@ export class GameEngine {
     }
 
     // 4. Click xuống mặt đất / bầu trời để di chuyển tới điểm chỉ định (click_di_chuyen)
-    let allowMinX = mapCfg.key === 'thap_karin' ? 380 : 28;
-    let allowMaxX = mapCfg.key === 'thap_karin' ? 1020 : mapCfg.width - 28;
+    let allowMinX = mapCfg.key === 'thap_karin' ? 225 : 28;
+    let allowMaxX = mapCfg.key === 'thap_karin' ? 475 : mapCfg.width - 28;
     if (mapCfg.waypoints.some((w) => w.kind === 'left_edge')) allowMinX = -45;
     if (mapCfg.waypoints.some((w) => w.kind === 'right_edge')) allowMaxX = mapCfg.width + 45;
     this.player.moveTargetX = Math.max(allowMinX, Math.min(allowMaxX, wx));
@@ -3192,7 +3467,7 @@ export class GameEngine {
     this._onPointerDown = (e) => {
       sound.startBGM();
       const { gx, gy } = this.clientToVirtual(e.clientX, e.clientY);
-      if (gx < -10 || gx > VIRTUAL_W + 10 || gy < -10 || gy > VIRTUAL_H + 10) return;
+      if (gx < -10 || gx > this.vw + 10 || gy < -10 || gy > this.vh + 10) return;
 
       // 1. Kiểm tra chạm vào vòng Joystick điều hướng ảo trước tiên (chuẩn ThaoTac.java dòng 158-178)
       if (
@@ -3241,8 +3516,17 @@ export class GameEngine {
         }
         if (this.camDragging) {
           const mapCfg = MAPS_CONFIG[this.currentMapId] || MAPS_CONFIG[0];
-          this.camX = Math.max(510, Math.min(mapCfg.width - 510, this.camDragStartCamX - dx * 1.35));
-          this.camY = Math.max(305, Math.min(mapCfg.height - 305, this.camDragStartCamY - dy * 1.35));
+          const z = this.worldZoom || 1;
+          const effW = this.vw / z;
+          const effH = this.vh / z;
+          const halfW = effW / 2;
+          const halfH = effH / 2;
+          const minCamX = mapCfg.width <= effW ? mapCfg.width / 2 : halfW;
+          const maxCamX = mapCfg.width <= effW ? mapCfg.width / 2 : mapCfg.width - halfW;
+          const minCamY = mapCfg.height >= effH + 24 ? halfH + 24 : halfH;
+          const maxCamY = Math.max(minCamY, mapCfg.height - halfH);
+          this.camX = Math.max(minCamX, Math.min(maxCamX, this.camDragStartCamX - (dx * 1.35) / z));
+          this.camY = mapCfg.height <= effH ? minCamY : Math.max(minCamY, Math.min(maxCamY, this.camDragStartCamY - (dy * 1.35) / z));
         }
       }
     };
