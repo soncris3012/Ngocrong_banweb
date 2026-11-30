@@ -266,7 +266,16 @@ export const GAME_CORE_PRELOAD_PATHS = [
   'bg/b02-2.png',
   'bg/b02-3.png',
   'bg/b02-4.png',
-  'bg/b02-5.png'
+  'bg/b02-5.png',
+  // Ván bay VIP & thú cưỡi cốt lõi
+  'vatpham/vanbay/phuong_hoang_lua/phuong_hoang_lua1.png',
+  'vatpham/vanbay/phuong_hoang_lua/phuong_hoang_lua2.png',
+  'vatpham/vanbay/phuong_hoang_lua/phuong_hoang_lua3.png',
+  'vatpham/vanbay/phuong_hoang_lua/phuong_hoang_lua4.png',
+  'vatpham/vanbay/candauvan/candauvan1.png',
+  'vatpham/vanbay/candauvan/candauvan2.png',
+  'vatpham/vanbay/candauvan/candauvan3.png',
+  'vatpham/vanbay/candauvan/candauvan4.png'
 ];
 
 export class AssetLoader {

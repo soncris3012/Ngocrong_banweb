@@ -91,8 +91,19 @@ export const saveCharacterData = async (player) => {
   }
 };
 
-// Tải dữ liệu nhân vật
+// Tải dữ liệu nhân vật (ưu tiên gộp dữ liệu LocalStorage đầy đủ túi đồ/trang bị/đệ tử với Supabase Cloud)
 export const loadCharacterData = async (charName) => {
+  let localData = null;
+  const localSaved = localStorage.getItem(`nro_char_${charName}`);
+  if (localSaved) {
+    try {
+      localData = JSON.parse(localSaved);
+    } catch (e) {
+      console.error('Lỗi parse local saved character:', e);
+    }
+  }
+
+  let cloudData = null;
   const client = getSupabaseClient();
   if (client) {
     try {
@@ -100,10 +111,10 @@ export const loadCharacterData = async (charName) => {
         .from('characters')
         .select('*')
         .eq('name', charName)
-        .single();
+        .maybeSingle();
 
       if (data && !error) {
-        return {
+        cloudData = {
           name: data.name,
           planet: data.planet,
           power: Number(data.power),
@@ -129,16 +140,17 @@ export const loadCharacterData = async (charName) => {
     }
   }
 
-  // Fallback đọc LocalStorage
-  const localSaved = localStorage.getItem(`nro_char_${charName}`);
-  if (localSaved) {
-    try {
-      return JSON.parse(localSaved);
-    } catch (e) {
-      console.error('Lỗi parse local saved character:', e);
-    }
+  if (localData && cloudData) {
+    // Giữ nguyên equipped, bag, chest, gold, gem, detu, skillLevels từ localData; dùng sức mạnh cao nhất nếu đã đồng bộ
+    return {
+      ...cloudData,
+      ...localData,
+      power: Math.max(Number(localData.power) || 0, Number(cloudData.power) || 0),
+      potential: Math.max(Number(localData.potential) || 0, Number(cloudData.potential) || 0)
+    };
   }
-  return null;
+
+  return localData || cloudData || null;
 };
 
 // Lấy bảng xếp hạng cao thủ toàn server

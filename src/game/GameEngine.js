@@ -2036,12 +2036,16 @@ export class GameEngine {
     if (vx + absW < -80 || vx > this.vw + 80 || vy + absH < -80 || vy > this.vh + 80) return;
 
     const cy = this.vh - vy - absH;
+    const isPixelArt = typeof relPath === 'string' && (relPath.includes('/datanro/') || relPath.includes('/boss/') || relPath.startsWith('tile/') || relPath.startsWith('icon/'));
+    if (isPixelArt) ctx.imageSmoothingEnabled = false;
+
     if (flipX) {
       ctx.save();
       ctx.translate(vx + absW, cy);
       ctx.scale(-1, 1);
       ctx.drawImage(img, 0, 0, absW, absH);
       ctx.restore();
+      if (isPixelArt) ctx.imageSmoothingEnabled = true;
       return;
     }
 
@@ -2053,7 +2057,10 @@ export class GameEngine {
       const y1 = cy + absH > this.vh ? this.vh : cy + absH;
       const dw = x1 - x0;
       const dh = y1 - y0;
-      if (dw <= 0.5 || dh <= 0.5) return;
+      if (dw <= 0.5 || dh <= 0.5) {
+        if (isPixelArt) ctx.imageSmoothingEnabled = true;
+        return;
+      }
       const invW = img.naturalWidth / absW;
       const invH = img.naturalHeight / absH;
       ctx.drawImage(
@@ -2067,10 +2074,12 @@ export class GameEngine {
         dw,
         dh
       );
+      if (isPixelArt) ctx.imageSmoothingEnabled = true;
       return;
     }
 
     ctx.drawImage(img, vx, cy, absW, absH);
+    if (isPixelArt) ctx.imageSmoothingEnabled = true;
   }
 
   render() {
@@ -3016,8 +3025,13 @@ export class GameEngine {
     const flipX = dir < 0;
 
     const pFolder = planetIdx === 1 ? 'xayda' : 'traidat'; // Namek dùng chung thân/chân võ phục động của traidat
-    const aoBase = `nhanvat/${pFolder}/do/${aoSet}/`;
-    const quanBase = `nhanvat/${pFolder}/do/${quanSet}/`;
+    const resolveCloth = (s) => (s === 'set_huy_diet' || s === 'set_thien_su' || s === 'set_than_linh')
+      ? 'set_huy_diet'
+      : (s === 'set_base' ? 'set_base' : 'set_cam');
+    const safeAoSet = resolveCloth(aoSet);
+    const safeQuanSet = resolveCloth(quanSet);
+    const aoBase = `nhanvat/${pFolder}/do/${safeAoSet}/`;
+    const quanBase = `nhanvat/${pFolder}/do/${safeQuanSet}/`;
 
     let dauPath = '';
     let thanPath = '';

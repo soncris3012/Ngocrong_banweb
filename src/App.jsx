@@ -273,6 +273,19 @@ export function App() {
   };
 
   const handleLoginSuccess = (user) => {
+    if (user.vipPreset) {
+      loadCharacterData(user.vipPreset.name).then((existing) => {
+        // Nếu đã chơi & có save đầy đủ của chính nhân vật VIP trên máy này thì giữ tiến trình mới nhất, ngược lại nạp nguyên bộ VIP Preset
+        const hasFullExisting = existing && existing.isVipAccount && existing.equipped && Array.isArray(existing.bag) && existing.bag.length > 0;
+        const vipChar = hasFullExisting ? existing : { ...user.vipPreset };
+        setSavedCharacter(vipChar);
+        setPlayerState(vipChar);
+        localStorage.setItem('nro_last_character', vipChar.name);
+        saveCharacterData(vipChar);
+      });
+      return;
+    }
+
     loadCharacterData(user.name).then((data) => {
       const charData = data || {
         name: user.name,

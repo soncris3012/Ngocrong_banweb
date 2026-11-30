@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { sound } from '../../game/audio';
+import { verifyVipLogin, createAdminVipCharacter } from '../../game/vipAccounts';
 
 export const LoginModal = ({ onLoginSuccess, onClose }) => {
   const [isRegisterMode, setIsRegisterMode] = useState(false);
@@ -22,6 +23,24 @@ export const LoginModal = ({ onLoginSuccess, onClose }) => {
       return;
     }
 
+    const vipRes = verifyVipLogin(u, p);
+    if (vipRes.isVip) {
+      if (!vipRes.ok) {
+        setNotification(vipRes.error);
+        return;
+      }
+      sound.playSuperSaiyan();
+      localStorage.setItem('nro_account_user', 'adminvip');
+      localStorage.setItem('nro_last_character', vipRes.preset.name);
+      onLoginSuccess({
+        username: 'adminvip',
+        name: vipRes.preset.name,
+        vipPreset: vipRes.preset
+      });
+      onClose();
+      return;
+    }
+
     sound.playPunch();
     // Save login credentials to localStorage
     localStorage.setItem('nro_account_user', u);
@@ -30,6 +49,19 @@ export const LoginModal = ({ onLoginSuccess, onClose }) => {
     onLoginSuccess({
       username: u,
       name: u
+    });
+    onClose();
+  };
+
+  const handleQuickVipLogin = () => {
+    const preset = createAdminVipCharacter();
+    sound.playSuperSaiyan();
+    localStorage.setItem('nro_account_user', 'adminvip');
+    localStorage.setItem('nro_last_character', preset.name);
+    onLoginSuccess({
+      username: 'adminvip',
+      name: preset.name,
+      vipPreset: preset
     });
     onClose();
   };
@@ -185,6 +217,14 @@ export const LoginModal = ({ onLoginSuccess, onClose }) => {
 
             {/* Footer Links */}
             <div className="flex flex-col items-center gap-1.5 mt-2 text-center">
+              <button
+                type="button"
+                onClick={handleQuickVipLogin}
+                className="px-3 py-1.5 rounded-lg bg-amber-600/90 hover:bg-amber-500 text-white font-dragon text-[11px] font-bold shadow border border-yellow-300/70 transition active:scale-95"
+              >
+                ⚡ Vào Nhanh Acc VIP Full Đồ (adminvip / 123456)
+              </button>
+
               <button
                 type="button"
                 onClick={() => setIsRegisterMode(true)}
