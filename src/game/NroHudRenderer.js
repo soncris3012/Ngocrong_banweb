@@ -9,6 +9,7 @@ import {
   PLANET_SKILLS,
   ITEM_CATALOG,
   SHOP_TABS,
+  NPC_SHOPS,
   STORY_QUESTS,
   MAPS_CONFIG,
   WORLD_TOPOLOGY_LINES,
@@ -18,8 +19,10 @@ import {
 import {
   DATANRO_MAPS_CATALOG,
   DATANRO_MOBS_CATALOG,
+  DATANRO_NPCS_CATALOG,
   DATANRO_SERVERS
 } from './dataNroArchive';
+import { TORI_ITEM_CATALOG } from './toriData';
 import { sound } from './audio';
 import { fetchLeaderboard, saveCharacterData, sendChatMessage } from '../services/supabase';
 
@@ -83,9 +86,11 @@ export class NroHudRenderer {
     // Trạng thái Cửa Hàng / Rương Đồ / Pha Lê / Gacha / Bảng Xếp Hạng / Sơ Đồ Thế Giới / Từ Điển DataNRO
     this.activePanel = null; // null | 'SHOP' | 'CHEST' | 'CRYSTAL' | 'GACHA' | 'LEADERBOARD' | 'WORLD_MAP' | 'DATANRO_WIKI'
     this.capsuleRegionIdx = 0;
-    this.wikiTab = 0; // 0: 187 Map, 1: 97 Quái, 2: 25 Server
+    this.wikiTab = 0; // 0: 187 Map, 1: 97 Quái, 2: 83 NPC, 3: 2.112 Item
     this.wikiPage = 0;
     this.shopTabIdx = 0;
+    this.shopPage = 0;
+    this.shopNpcKey = null;
     this.selectedShopItemId = null;
     this.crystalEquipSlot = null;
     this.crystalItemIdx = -1;
@@ -376,8 +381,170 @@ export class NroHudRenderer {
     }
   }
 
+  openShop(npcKey = null) {
+    this.npcDialog = null;
+    this.popupOpen = true;
+    this.popupTab = 1;
+    this.shopNpcKey = npcKey && NPC_SHOPS[npcKey] ? npcKey : null;
+    this.shopTabIdx = 0;
+    this.shopPage = 0;
+    this.selectedShopItemId = null;
+    this.activePanel = 'SHOP';
+  }
+
+  openDataNroNpcDialog(npc) {
+    const p = this.engine.player;
+    const id = npc.id;
+    const avt = npc.avt || `nhanvat/npc/datanro/${id}/avt.png`;
+
+    // Nhóm NPC mở Shop chuẩn DataNRO
+    if (NPC_SHOPS[id] && id !== 'whis') {
+      sound.playDialog();
+      const cfg = NPC_SHOPS[id];
+      const msgMap = {
+        bunma: `Chào ${p.name}! Tiệm Bunma có đủ Áo, Quần, Găng, Giầy, Rađa Trái Đất Lv1–12 và Capsule hỗ trợ!`,
+        bunma_tl: `Thế giới Tương Lai đang gặp nguy! Ta có dự trữ trang bị Thần Linh, Hủy Diệt và nhu yếu phẩm cho cậu đây.`,
+        dende: `Chào chiến binh Namếc! Ta bán trang bị Namếc Lv1–12 và Đậu thần, Capsule du hành.`,
+        appule: `Hừ! Ta là Appule, chuyên cung cấp giáp trụ chiến đấu Xayda Lv1–12 và Rađa dò sức mạnh!`,
+        santa: `Ho ho ho! Santa mang tới Cải Trang hiếm, Ván bay VIP, Thú cưng và Bông tai Porata đây!`,
+        uron: `Uron xin chào! Tại đây có đủ Bùa phép, Đậu thần cấp cao, Sao Pha Lê, Đá Nâng Cấp và Ngọc Rồng!`
+      };
+      this.npcDialog = {
+        npc,
+        avt: cfg.avt || avt,
+        text: msgMap[id] || `Chào ${p.name}! Bạn muốn xem hàng hóa tại ${cfg.title} không?`,
+        buttons: [
+          { label: 'Mở Cửa Hàng', action: () => this.openShop(id) },
+          { label: 'Đóng', action: () => { this.npcDialog = null; } }
+        ]
+      };
+      return true;
+    }
+
+    if (id === 'ba_hat_mit') {
+      sound.playDialog();
+      this.npcDialog = {
+        npc,
+        avt,
+        text: `Hừm... ${p.name} tìm lão Bà Hạt Mít có việc gì? Ta có thể Pha Lê Hóa trang bị lên 7 Sao hoặc bán Đá & Bùa phép!`,
+        buttons: [
+          {
+            label: 'Pha Lê Hóa\n(Ép Sao)',
+            action: () => {
+              this.npcDialog = null;
+              this.popupOpen = true;
+              this.popupTab = 1;
+              this.activePanel = 'CRYSTAL';
+            }
+          },
+          { label: 'Mua Bùa &\nSao Pha Lê', action: () => this.openShop('uron') },
+          { label: 'Đóng', action: () => { this.npcDialog = null; } }
+        ]
+      };
+      return true;
+    }
+
+    if (id === 'ly_tieu_nuong') {
+      sound.playDialog();
+      this.npcDialog = {
+        npc,
+        avt,
+        text: `Chào ${p.name}! Hãy thử vận may tại Vòng Quay Thượng Đế hoặc xem Bảng Xếp Hạng Cao Thủ nhé!`,
+        buttons: [
+          {
+            label: 'Vòng Quay\nMay Mắn',
+            action: () => {
+              this.npcDialog = null;
+              this.popupOpen = false;
+              this.activePanel = 'GACHA';
+            }
+          },
+          {
+            label: 'Bảng Xếp Hạng',
+            action: () => {
+              this.npcDialog = null;
+              this.popupOpen = false;
+              this.activePanel = 'LEADERBOARD';
+              if (this.loadLeaderboard) this.loadLeaderboard();
+            }
+          },
+          { label: 'Đóng', action: () => { this.npcDialog = null; } }
+        ]
+      };
+      return true;
+    }
+
+    if (id === 'mr_popo') {
+      sound.playDialog();
+      const inVillage = this.engine.currentMap?.id === 1;
+      this.npcDialog = {
+        npc,
+        avt,
+        text: inVillage
+          ? `Xin chào ${p.name}! Ta là Mr. Popo. Ta có thể hỗ trợ hồi phục HP/KI, phát quà Tân Thủ hoặc đưa bạn thăm Thần Điện!`
+          : `Chào mừng ${p.name} đến Thần Điện! Khi đạt mốc sức mạnh cao, hãy vào Phòng Tập Thời Gian hoặc qua gặp Thượng Đế & Whis.`,
+        buttons: [
+          {
+            label: 'Hồi Phục HP/KI',
+            action: () => {
+              p.hp = p.maxHp;
+              p.ki = p.maxKi;
+              sound.playCoin();
+              this.pushBanner('Mr. Popo đã hồi phục đầy 100% HP & KI!', '#86efac');
+              this.npcDialog = null;
+            }
+          },
+          {
+            label: inVillage ? 'Tới Thần Điện' : 'Về Làng Aru',
+            action: () => {
+              this.npcDialog = null;
+              this.engine.changeMap(inVillage ? 12 : 1, 220, 168);
+            }
+          },
+          { label: 'Đóng', action: () => { this.npcDialog = null; } }
+        ]
+      };
+      return true;
+    }
+
+    const loreMap = {
+      dr_brief: { text: `Ta là Tiến Sĩ Brief (Capsule Corp). Phi thuyền liên hành tinh đã sẵn sàng đưa cậu tới Namếc, Xayda, Siêu Thị và Hành Tinh Cold!`, actionLabel: 'Du Hành Vũ Trụ', fn: () => { this.npcDialog = null; this.popupOpen = true; this.popupTab = 4; this.functionSubView = 'capsule'; } },
+      cargo: { text: `Chào ${p.name}! Ta là Cargo người Namếc. Cần phi thuyền tới Trái Đất, Xayda hay Siêu Thị hãy dùng Tàu Vũ Trụ ngay đây nhé!`, actionLabel: 'Mở Bản Đồ Capsule', fn: () => { this.npcDialog = null; this.popupOpen = true; this.popupTab = 4; this.functionSubView = 'capsule'; } },
+      cui: { text: `Ta là Cui! Hành tinh Xayda đầy rẫy chiến binh hung hãn. Cần mua thêm trang bị hoặc bay tới hành tinh khác thì bấm bên dưới!`, actionLabel: 'Mở Shop Xayda', fn: () => this.openShop('appule') },
+      ky_gui: { text: `Chào mừng tới Cửa Hàng Ký Gửi & Giao Dịch Liên Hành Tinh! Bạn có thể kiểm tra Rương Đồ Chung hoặc xem Top Cao Thủ.`, actionLabel: 'Mở Rương Đồ', fn: () => { this.npcDialog = null; this.popupOpen = true; this.popupTab = 1; this.activePanel = 'CHEST'; } },
+      ghi_danh: { text: `Đại Hội Võ Thuật Liên Vũ Trụ! Hãy rèn luyện thật mạnh để chinh phục Tàu Babidi và Võ Đài Xên Bọ Hùng!`, actionLabel: 'Bảng Xếp Hạng', fn: () => { this.npcDialog = null; this.activePanel = 'LEADERBOARD'; if (this.loadLeaderboard) this.loadLeaderboard(); } },
+      trong_tai: { text: `Ta là Trọng Tài Đại Hội Võ Thuật! Hãy chiến đấu công bằng và giữ vững tinh thần võ đạo!`, actionLabel: 'Hồi Phục Thể Lực', fn: () => { p.hp = p.maxHp; p.ki = p.maxKi; this.pushBanner('Trọng Tài đã hồi phục thể lực cho bạn!', '#86efac'); this.npcDialog = null; } },
+      to_su_kaio: { text: `Chào chiến binh trẻ! Ta là Tổ Sư Kaio tại Thánh Địa Kaio. Nơi đây hội tụ linh khí giúp tu luyện cực nhanh!`, actionLabel: 'Chúc Phúc (+HP/KI)', fn: () => { p.hp = p.maxHp; p.ki = p.maxKi; this.pushBanner('Tổ Sư Kaio ban phước hồi đầy HP & KI!', '#fde047'); this.npcDialog = null; } },
+      kibit: { text: `Ta là Kibit, hộ vệ của Thần Tối Cao Ôsin. Nếu cần dịch chuyển về Thần Điện hoặc Hành Tinh Bill hãy báo ta!`, actionLabel: 'Tới Hành Tinh Bill', fn: () => { this.npcDialog = null; this.engine.changeMap(14, 300, 168); } },
+      bill: { text: `Ngươi dám làm phiền giấc ngủ của Thần Hủy Diệt Beerus ư?! Nếu đủ bản lĩnh, hãy qua gặp Whis đổi Set Hủy Diệt & Thiên Sứ!`, actionLabel: 'Shop Thiên Sứ', fn: () => this.openShop('whis') },
+      jaco: { text: `Ta là Jaco - Tuần Tra Viên Ngân Hà! Hãy cảnh giác với đội quân Fide và sinh vật nhân bản ở Potaufeu!`, actionLabel: 'Mở Bản Đồ Capsule', fn: () => { this.npcDialog = null; this.popupOpen = true; this.popupTab = 4; this.functionSubView = 'capsule'; } },
+      king_furry: { text: `Quốc Vương Trái Đất xin chào ${p.name}! Cảm ơn bạn đã bảo vệ hòa bình thế giới khỏi quân đoàn Độc Nhãn và Xên Bọ Hùng.`, actionLabel: 'Sơ Đồ Thế Giới', fn: () => { this.npcDialog = null; this.activePanel = 'WORLD_MAP'; } },
+      tapion: { text: `Ta là Tapion, người canh giữ thanh kiếm ma thuật và phong ấn Ma Thần Hirudegarn!`, actionLabel: 'Tới Địa Ngục', fn: () => { this.npcDialog = null; this.engine.changeMap(46, 180, 168); } },
+      yarirobe: { text: `Tôi là Yarirobe đây! Hãy đánh thử Máy Đo Sức Mạnh ở Phòng Tập Thời Gian (x2 TNSM) và ăn Đậu Thần miễn phí khi mệt nhé!`, actionLabel: 'Hồi Đầy HP/KI', fn: () => { p.hp = p.maxHp; p.ki = p.maxKi; this.pushBanner('Yarirobe chia cho bạn 1 hạt Đậu Thần!', '#86efac'); this.npcDialog = null; } },
+      rong_omega: { text: `Ta là Rồng Omega! Khi thu thập đủ 7 Viên Ngọc Rồng (1s–7s), hãy mở Hành Trang bấm Sử Dụng để triệu hồi Rồng Thần!`, actionLabel: 'Thử Triệu Hồi', fn: () => { this.npcDialog = null; this.trySummonShenron(); } },
+      duong_tang: { text: `A Di Đà Phật! Bần tăng là Đường Tăng tại Ngũ Hành Sơn. Thí chủ hãy hàng phục yêu quái nơi đây nhé!`, actionLabel: 'Hồi Phục Thể Lực', fn: () => { p.hp = p.maxHp; p.ki = p.maxKi; this.pushBanner('Đường Tăng tụng kinh giúp bạn hồi phục 100% HP/KI!', '#fde047'); this.npcDialog = null; } },
+      tori_bot: { text: `Beep Boop! Ta là Tori-Bot! Bạn có thể tra cứu trọn bộ 187 Map, 97 Quái, 83 NPC và 2.112 Vật Phẩm DataNRO ngay tại đây!`, actionLabel: 'Mở Từ Điển DataNRO', fn: () => { this.npcDialog = null; this.popupOpen = false; this.activePanel = 'DATANRO_WIKI'; this.wikiPage = 0; } },
+      linh_canh: { text: `Đứng lại! Phía trước là khu vực rừng nguy hiểm thông tới Rừng Karin và Doanh Trại Độc Nhãn! Hãy chuẩn bị kỹ trước khi đi.`, actionLabel: 'Đóng', fn: () => { this.npcDialog = null; } },
+      doc_nhan: { text: `Quân Đoàn Ruy Băng Đỏ sẽ không dễ dàng tha cho kẻ xâm nhập Doanh Trại Độc Nhãn đâu!`, actionLabel: 'Đóng', fn: () => { this.npcDialog = null; } },
+      dr_myuu: { text: `Ha ha ha! Phòng thí nghiệm Dr. Myuu sẽ tạo ra những chiến binh máy mạnh nhất vũ trụ!`, actionLabel: 'Đóng', fn: () => { this.npcDialog = null; } }
+    };
+
+    if (loreMap[id]) {
+      sound.playDialog();
+      const cfg = loreMap[id];
+      const buttons = cfg.actionLabel === 'Đóng'
+        ? [{ label: 'Đóng', action: cfg.fn }]
+        : [{ label: cfg.actionLabel, action: cfg.fn }, { label: 'Đóng', action: () => { this.npcDialog = null; } }];
+      this.npcDialog = { npc, avt, text: cfg.text, buttons };
+      return true;
+    }
+
+    return false;
+  }
+
   // ==================== TƯƠNG TÁC NPC CHUẨN CỐT TRUYỆN ====================
   openNpcDialog(npc) {
+    if (this.openDataNroNpcDialog(npc)) return;
     const p = this.engine.player;
     const quest = STORY_QUESTS.find((q) => q.id === p.questId);
 
@@ -506,8 +673,8 @@ export class NroHudRenderer {
       btns.push({ label: 'Đóng', action: () => { this.npcDialog = null; } });
 
       const avtPath = npc.id === 'ong_paragus'
-        ? 'nhanvat/npc/ong_paragus/avt.png'
-        : (npc.id === 'ong_moori' ? 'nhanvat/npc/ong_moori/avt.png' : 'nhanvat/npc/ong_gohan/dau.png');
+        ? 'nhanvat/npc/datanro/ong_paragus/avt.png'
+        : (npc.id === 'ong_moori' ? 'nhanvat/npc/datanro/ong_moori/avt.png' : 'nhanvat/npc/datanro/ong_gohan/avt.png');
       this.npcDialog = { npc, avt: avtPath, text: msg, buttons: btns };
       return;
     }
@@ -650,8 +817,8 @@ export class NroHudRenderer {
       btns.push({ label: 'Đóng', action: () => { this.npcDialog = null; } });
 
       const masterAvt = npc.id === 'quy_lao_kame'
-        ? 'nhanvat/npc/quy_lao_kame.png'
-        : (npc.id === 'vua_vegeta' ? 'nhanvat/npc/vua_vegeta/avt.png' : 'nhanvat/npc/truong_lao_guru/avt.png');
+        ? 'nhanvat/npc/datanro/quy_lao_kame/avt.png'
+        : (npc.id === 'vua_vegeta' ? 'nhanvat/npc/datanro/vua_vegeta/avt.png' : 'nhanvat/npc/datanro/truong_lao_guru/avt.png');
 
       this.npcDialog = {
         npc,
@@ -842,11 +1009,7 @@ export class NroHudRenderer {
       btns.push({
         label: 'Đổi Trang Bị\nHủy Diệt',
         action: () => {
-          this.npcDialog = null;
-          this.popupOpen = true;
-          this.popupTab = 1;
-          this.activePanel = 'SHOP';
-          this.shopTabIdx = 0;
+          this.openShop('whis');
         }
       });
       btns.push({ label: 'Đóng', action: () => { this.npcDialog = null; } });
@@ -1164,7 +1327,8 @@ export class NroHudRenderer {
     const p = this.engine.player;
     const missing = [];
     for (let s = 1; s <= 7; s++) {
-      const has = p.bag.some((it) => it && it.id === `nr_${s}s`);
+      const altId = String(13 + s);
+      const has = p.bag.some((it) => it && (it.id === `nr_${s}s` || it.id === altId));
       if (!has) missing.push(`${s} Sao`);
     }
     if (missing.length > 0) {
@@ -1173,8 +1337,12 @@ export class NroHudRenderer {
     }
     // Trừ 7 viên Ngọc Rồng
     for (let s = 1; s <= 7; s++) {
-      const idx = p.bag.findIndex((it) => it && it.id === `nr_${s}s`);
-      if (idx >= 0) p.bag.splice(idx, 1);
+      const altId = String(13 + s);
+      const idx = p.bag.findIndex((it) => it && (it.id === `nr_${s}s` || it.id === altId));
+      if (idx >= 0) {
+        if ((p.bag[idx].qty || 1) > 1) p.bag[idx].qty -= 1;
+        else p.bag.splice(idx, 1);
+      }
     }
     this.popupOpen = false;
     this.activePanel = null;
@@ -2365,41 +2533,53 @@ export class NroHudRenderer {
     });
 
     if (this.activePanel === 'SHOP') {
-      this.drawTex(ctx, 'nhanvat/npc/admin_thanhle/avt.png', ox + 20, 518, 46, 50);
-      this.drawText(ctx, 'TIỆM BẢO • ĐẠT • KHÁNH', ox + 78, 550, { size: 13, color: '#78350f', bold: true });
-      this.drawText(ctx, 'Trang bị Thần Linh, Hủy Diệt & Thiên Sứ DataNRO', ox + 78, 530, { size: 10, color: '#451a03' });
+      const shopCfg = this.shopNpcKey && NPC_SHOPS[this.shopNpcKey] ? NPC_SHOPS[this.shopNpcKey] : null;
+      const tabs = shopCfg ? shopCfg.tabs : SHOP_TABS;
+      if (this.shopTabIdx >= tabs.length) this.shopTabIdx = 0;
+      const shopAvt = shopCfg?.avt || 'nhanvat/npc/datanro/bunma/avt.png';
+      const shopTitle = shopCfg?.title || 'CỬA HÀNG ĐA HÀNH TINH DATANRO';
+      const shopSub = shopCfg?.subtitle || 'Trang bị, Cải Trang, Bùa & Vật Phẩm Chuẩn DataNRO';
 
-      // 3 Tab cửa hàng
-      for (let t = 0; t < SHOP_TABS.length; t++) {
-        const tx = ox + 16 + t * 108;
+      this.drawTex(ctx, shopAvt, ox + 20, 518, 46, 50);
+      this.drawText(ctx, shopTitle, ox + 78, 550, { size: 12, color: '#78350f', bold: true });
+      this.drawText(ctx, shopSub, ox + 78, 530, { size: 10, color: '#451a03' });
+
+      const tabW = Math.min(106, Math.floor(322 / Math.max(1, tabs.length)) - 6);
+      for (let t = 0; t < tabs.length; t++) {
+        const tx = ox + 16 + t * (tabW + 6);
         const active = this.shopTabIdx === t;
         this.drawTex(
           ctx,
           active ? 'hud/giaodientrong/nutchucnangclick.png' : 'hud/giaodientrong/nutchucnang.png',
           tx,
           496,
-          102,
+          tabW,
           28
         );
-        this.drawText(ctx, SHOP_TABS[t].label, tx + 51, 506, {
-          size: 10.5, color: active ? '#14532d' : '#451a03', bold: true, align: 'center'
+        this.drawText(ctx, tabs[t].label, tx + tabW / 2, 506, {
+          size: 10, color: active ? '#14532d' : '#451a03', bold: true, align: 'center'
         });
-        this.addHit(`shop_tab_${t}`, tx, 496, 102, 28, () => {
+        this.addHit(`shop_tab_${t}`, tx, 496, tabW, 28, () => {
           this.shopTabIdx = t;
+          this.shopPage = 0;
           this.selectedShopItemId = null;
         });
       }
 
-      const tabItems = SHOP_TABS[this.shopTabIdx]?.items || [];
-      for (let i = 0; i < tabItems.length; i++) {
-        const itemId = tabItems[i];
+      const tabItems = tabs[this.shopTabIdx]?.items || [];
+      const pageSize = 10;
+      const totalPages = Math.max(1, Math.ceil(tabItems.length / pageSize));
+      const curPage = Math.max(0, Math.min(this.shopPage || 0, totalPages - 1));
+      const pageItems = tabItems.slice(curPage * pageSize, curPage * pageSize + pageSize);
+
+      for (let i = 0; i < pageItems.length; i++) {
+        const itemId = pageItems[i];
         const def = ITEM_CATALOG[itemId];
         if (!def) continue;
         const col = i % 2;
         const row = Math.floor(i / 2);
         const ix = ox + 20 + col * 160;
         const iy = 430 - row * 54;
-        if (iy < 85) break;
 
         const isSel = this.selectedShopItemId === itemId;
         this.fillRectGdx(
@@ -2423,6 +2603,20 @@ export class NroHudRenderer {
 
         this.addHit(`shop_item_${itemId}`, ix, iy, 154, 48, () => {
           this.selectedShopItemId = itemId;
+        });
+      }
+
+      if (totalPages > 1) {
+        this.drawTex(ctx, 'hud/giaodientrong/nutchucnang.png', ox + 20, 146, 82, 28);
+        this.drawText(ctx, '◄ Trước', ox + 61, 156, { size: 10, color: '#451a03', bold: true, align: 'center' });
+        this.addHit('shop_prev_page', ox + 20, 146, 82, 28, () => {
+          this.shopPage = (curPage - 1 + totalPages) % totalPages;
+        });
+        this.drawText(ctx, `Trang ${curPage + 1}/${totalPages}`, ox + 178, 156, { size: 10.5, color: '#78350f', bold: true, align: 'center' });
+        this.drawTex(ctx, 'hud/giaodientrong/nutchucnang.png', ox + 252, 146, 82, 28);
+        this.drawText(ctx, 'Sau ►', ox + 293, 156, { size: 10, color: '#451a03', bold: true, align: 'center' });
+        this.addHit('shop_next_page', ox + 252, 146, 82, 28, () => {
+          this.shopPage = (curPage + 1) % totalPages;
         });
       }
 
@@ -2464,8 +2658,8 @@ export class NroHudRenderer {
         }
       }
     } else if (this.activePanel === 'CRYSTAL') {
-      this.drawTex(ctx, 'nhanvat/npc/thay_hieu/avt.png', ox + 20, 518, 46, 50);
-      this.drawText(ctx, 'PHA LÊ HÓA THẦY QUYẾT', ox + 78, 548, { size: 13, color: '#78350f', bold: true });
+      this.drawTex(ctx, 'nhanvat/npc/datanro/ba_hat_mit/avt.png', ox + 20, 518, 46, 50);
+      this.drawText(ctx, 'BÀ HẠT MÍT • PHA LÊ HÓA', ox + 78, 548, { size: 13, color: '#78350f', bold: true });
       this.drawText(ctx, 'Chọn Trang Bị đang mặc bên trái để nâng Sao', ox + 78, 528, { size: 10, color: '#451a03' });
 
       const slotKey = this.crystalEquipSlot || this.selectedEquipSlot || 'ao';
@@ -2789,11 +2983,12 @@ export class NroHudRenderer {
 
     const wTabs = [
       `187 Map TeaMobi`,
-      `97 Mẫu Quái Gốc`,
-      `25 Máy Chủ DataNRO`
+      `97 Quái DataNRO`,
+      `83 NPC DataNRO`,
+      `2.112 Vật Phẩm`
     ];
     for (let t = 0; t < wTabs.length; t++) {
-      const tx = mx + 95 + t * 225;
+      const tx = mx + 24 + t * 198;
       const ty = my + mh - 74;
       const act = (this.wikiTab || 0) === t;
       this.drawTex(
@@ -2801,21 +2996,22 @@ export class NroHudRenderer {
         act ? 'hud/giaodientrong/nutchucnangclick.png' : 'hud/giaodientrong/nutchucnang.png',
         tx,
         ty,
-        205,
+        190,
         30
       );
-      this.drawText(ctx, wTabs[t], tx + 102.5, ty + 10, {
-        size: 10.5, color: act ? '#fef08a' : '#ffffff', align: 'center'
+      this.drawText(ctx, wTabs[t], tx + 95, ty + 10, {
+        size: 10, color: act ? '#fef08a' : '#ffffff', align: 'center'
       });
-      this.addHit(`wiki_tab_${t}`, tx, ty, 205, 30, () => {
+      this.addHit(`wiki_tab_${t}`, tx, ty, 190, 30, () => {
         this.wikiTab = t;
         this.wikiPage = 0;
       });
     }
 
+    const wikiItemsList = this.wikiTab === 3 ? (this._wikiItemsCache || (this._wikiItemsCache = Object.values(TORI_ITEM_CATALOG))) : null;
     const list = this.wikiTab === 1
       ? DATANRO_MOBS_CATALOG
-      : (this.wikiTab === 2 ? DATANRO_SERVERS : DATANRO_MAPS_CATALOG);
+      : (this.wikiTab === 2 ? DATANRO_NPCS_CATALOG : (this.wikiTab === 3 ? wikiItemsList : DATANRO_MAPS_CATALOG));
     const pageSize = 24;
     const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
     const curPage = Math.min(totalPages - 1, Math.max(0, this.wikiPage || 0));
@@ -2833,8 +3029,13 @@ export class NroHudRenderer {
         this.drawText(ctx, `#${item.id} ${item.name}`, ix + 8, iy + 21, { size: 9.8, color: '#fde047' });
         this.drawText(ctx, `HP gốc: ${formatNroNum(item.hp)} | Tốc: ${item.speed}`, ix + 8, iy + 7, { size: 8.8, color: '#86efac' });
       } else if (this.wikiTab === 2) {
-        this.drawText(ctx, `[${item.publisher}] ${item.name}`, ix + 8, iy + 21, { size: 9.8, color: '#fde047' });
-        this.drawText(ctx, `Mã: ${item.code} • ${item.tag}`, ix + 8, iy + 7, { size: 8.8, color: '#67e8f9' });
+        this.drawText(ctx, `#${item.id} ${item.name}`, ix + 8, iy + 21, { size: 9.8, color: '#fde047' });
+        this.drawText(ctx, `Part H:${item.headId} B:${item.bodyId} L:${item.legId}`, ix + 8, iy + 7, { size: 8.8, color: '#67e8f9' });
+      } else if (this.wikiTab === 3) {
+        this.drawTex(ctx, item.icon, ix + 4, iy + 4, 28, 28);
+        this.drawText(ctx, `#${item.id} ${item.name.slice(0, 22)}`, ix + 36, iy + 21, { size: 9.2, color: '#fde047' });
+        const sub = item.gem > 0 ? `${item.gem} Ngọc` : (item.gold > 0 ? `${formatNroNum(item.gold)} Vàng` : `Lv.${item.level || 1}`);
+        this.drawText(ctx, sub, ix + 36, iy + 7, { size: 8.5, color: '#86efac' });
       } else {
         this.drawText(ctx, `[Map #${item.id}] ${item.name}`, ix + 10, iy + 14, { size: 10, color: '#f8fafc' });
       }

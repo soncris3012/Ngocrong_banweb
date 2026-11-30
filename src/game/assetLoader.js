@@ -283,8 +283,11 @@ export class AssetLoader {
   }
 
   normalizeUrl(path) {
-    if (!path) return '';
-    let clean = path.trim();
+    if (path === null || path === undefined || path === '') return '';
+    if (typeof path === 'number' || /^\d+$/.test(String(path).trim())) {
+      return `/assets/icon/${String(path).trim()}.png`;
+    }
+    let clean = String(path).trim();
     if (clean.startsWith('http://') || clean.startsWith('https://') || clean.startsWith('data:')) {
       return clean;
     }

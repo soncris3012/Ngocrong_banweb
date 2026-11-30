@@ -589,7 +589,8 @@ export class GameEngine {
 
     const isElderMatch = curStep.type === 'talk_elder' && eventType === 'talk' && ['ong_gohan', 'ong_paragus', 'ong_moori'].includes(targetId);
     const isMasterMatch = curStep.type === 'talk_master' && eventType === 'talk' && ['quy_lao_kame', 'vua_vegeta', 'truong_lao_guru'].includes(targetId);
-    const isExactMatch = curStep.type === eventType && curStep.targetId === targetId;
+    const questAlias = eventType === 'kill' ? MONSTER_TEMPLATES[targetId]?.questTargetId : null;
+    const isExactMatch = curStep.type === eventType && (curStep.targetId === targetId || (questAlias && curStep.targetId === questAlias));
 
     if (!isElderMatch && !isMasterMatch && !isExactMatch) return false;
 
@@ -2736,7 +2737,7 @@ export class GameEngine {
         const sc = npc.scale || 0.29;
         const iw = img ? img.naturalWidth * sc : 36;
         const ih = img ? img.naturalHeight * sc : 44;
-        const flipNpc = this.player.x > npc.x;
+        const flipNpc = npc.nativeRight ? this.player.x < npc.x : this.player.x > npc.x;
         this.drawWorldTex(ctx, npc.tex, npc.x - iw / 2, npc.y + bob * 0.5, iw, ih, flipNpc);
         headTopY = npc.y + ih + 4;
       } else if (npc.kind === 'chest') {
