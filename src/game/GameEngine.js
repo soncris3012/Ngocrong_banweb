@@ -8,7 +8,6 @@ import {
   VIRTUAL_W,
   VIRTUAL_H,
   PLANET_DEFS,
-  MODULAR_STATE_OFFSETS,
   NPC_OFFSETS,
   PLANET_SKILLS,
   ITEM_CATALOG,
@@ -45,54 +44,18 @@ import {
   findToriCliffTopAbove,
   resolveUnstuckToriY
 } from './toriMapData';
+import {
+  MODULAR_PART_ANCHORS,
+  NUMERIC_FULL_CAITRANG,
+  CAITRANG_SCALE_MULT,
+  HEAD_SCALE_MULT,
+  HEAD_ON_TOP_CAITRANG,
+  CAITRANG_ATTACK_FRAMES
+} from './modularPartAnchors';
 
-// Offset chính xác từ CaiTrangOffset.java cho các bộ Cải Trang & BOSS
-const CAITRANG_EXACT_OFFSETS = {
-  goku_black_rose: {
-    DUNG_YEN: { thanX: 0, thanY: -1, dauX: -0.3, dauY: -15.5, chanX: 0, chanY: 0 },
-    DI_CHUYEN: { thanX: 2.2, thanY: 5.2, dauX: 3.3, dauY: -10, chanX: 0, chanY: 0 },
-    NHAY: { thanX: -4, thanY: 6, dauX: 0.5, dauY: -21.5, chanX: 0, chanY: 0 },
-    ROI: { thanX: -5.5, thanY: 6.5, dauX: -1.2, dauY: -28, chanX: 0, chanY: 0 },
-    BAY: { thanX: 5, thanY: 8, dauX: 10, dauY: -19, chanX: 0, chanY: 0 }
-  },
-  gohan_beast: {
-    DUNG_YEN: { thanX: 0, thanY: -4, dauX: 2.2, dauY: -20, chanX: 0, chanY: 0 },
-    DI_CHUYEN: { thanX: 4, thanY: 4, dauX: 4.5, dauY: -13.8, chanX: 0, chanY: 0 },
-    NHAY: { thanX: 6.5, thanY: 7, dauX: 9, dauY: -25, chanX: 0, chanY: 0 },
-    ROI: { thanX: -7, thanY: 7.5, dauX: 1, dauY: -34.5, chanX: 0, chanY: 0 },
-    BAY: { thanX: 0, thanY: -1, dauX: -0.3, dauY: -15.5, chanX: 0, chanY: 0 }
-  },
-  broly_lssj: {
-    DUNG_YEN: { thanX: 0, thanY: -5, dauX: 1, dauY: -21.8, chanX: 0, chanY: 0 },
-    DI_CHUYEN: { thanX: 3, thanY: 5, dauX: 4.5, dauY: -18, chanX: 0, chanY: 0 },
-    NHAY: { thanX: -1, thanY: 7, dauX: 1, dauY: -29.5, chanX: 0, chanY: 0 },
-    ROI: { thanX: -7, thanY: 7.5, dauX: 1, dauY: -32, chanX: 0, chanY: 0 },
-    BAY: { thanX: -23, thanY: 20, dauX: -20, dauY: -19, chanX: 0, chanY: 0 }
-  },
-  xiao: {
-    DUNG_YEN: { thanX: 0, thanY: -24, dauX: -1.5, dauY: -55, chanX: 0, chanY: 0 },
-    DI_CHUYEN: { thanX: 2.2, thanY: -23, dauX: 2.8, dauY: -54, chanX: 0, chanY: 0 },
-    NHAY: { thanX: -4, thanY: -12, dauX: 0.5, dauY: -49, chanX: 0, chanY: 0 },
-    ROI: { thanX: -5.5, thanY: -12, dauX: -1.2, dauY: -54, chanX: 0, chanY: 0 },
-    BAY: { thanX: -17, thanY: -1, dauX: -13, dauY: -35, chanX: 0, chanY: 0 }
-  },
-  khi_7: {
-    DUNG_YEN: { thanX: 1, thanY: -5, dauX: -6, dauY: -54, chanX: 0, chanY: 0 },
-    DI_CHUYEN: { thanX: 3, thanY: -2, dauX: 10, dauY: -49.5, chanX: 0, chanY: 0 },
-    NHAY: { thanX: 3, thanY: 1, dauX: 1, dauY: -48.5, chanX: 0, chanY: 0 },
-    ROI: { thanX: -3, thanY: 2, dauX: -12, dauY: -67, chanX: 0, chanY: 0 },
-    BAY: { thanX: -26, thanY: 20, dauX: -28, dauY: -29.5, chanX: 0, chanY: 0 }
-  }
-};
-
-// Ánh xạ các thư mục Cải Trang dùng ID khung số thuần TeaMobi (không có daudung/thandung)
+// Ánh xạ Cải Trang chỉ có đầu rời dùng ghép bộ (Goku SSJ God)
 const NUMERIC_CAITRANG_PARTS = {
-  goku_ssj_god: { standHead: '11062.png', runHead: '11063.png', avt: '11062.png', suit: 'set_huy_diet' },
-  bong_tai_1_namek: { standHead: '5306.png', runHead: '5307.png', avt: '5306.png', planetFallback: 2, suit: 'set_huy_diet' },
-  bong_tai_2_namek: { standHead: '8026.png', runHead: '8027.png', avt: '8026.png', planetFallback: 2, suit: 'set_huy_diet' },
-  bong_tai_3_namek: { standHead: '18026.png', runHead: '18027.png', avt: '18026.png', planetFallback: 2, suit: 'set_huy_diet' },
-  hop_the_thuong_namek: { standHead: '3901.png', runHead: '3902.png', avt: '3901.png', planetFallback: 2, suit: 'set_huy_diet' },
-  hop_the_thuong_xayda: { standHead: '5834.png', runHead: '5835.png', avt: '5834.png', planetFallback: 1, suit: 'set_huy_diet' }
+  goku_ssj_god: { standHead: '11062.png', runHead: '11063.png', avt: '11064.png', suit: 'set_huy_diet' }
 };
 
 function resolveCaitrangVisual(caitrangKey, eqItem = null) {
@@ -315,6 +278,7 @@ export class GameEngine {
       this.player.ki = this.player.maxKi;
     }
     if (this.player.equipped?.caitrang) this._preloadItemVisualAssets(this.player.equipped.caitrang.id);
+    if (this.player.detu?.equipped?.caitrang) this._preloadItemVisualAssets(this.player.detu.equipped.caitrang.id);
     if (this.player.equipped?.pet) this._preloadItemVisualAssets(this.player.equipped.pet.id);
     this.worldZoom = this.getWorldZoom(MAPS_CONFIG[this.currentMapId]);
     this.loadMapEntities(this.currentMapId, true);
@@ -324,7 +288,55 @@ export class GameEngine {
   }
 
   // ==================== TÍNH TOÁN CHỈ SỐ TỔNG HỢP ====================
+  recalcDetuStats() {
+    const d = this.player?.detu;
+    if (!d) return;
+    if (!d.equipped) d.equipped = { caitrang: null };
+    if (typeof d.baseMaxHp !== 'number' || d.baseMaxHp <= 0) d.baseMaxHp = Number(d.maxHp) || 2800;
+    if (typeof d.baseAttack !== 'number' || d.baseAttack <= 0) d.baseAttack = Number(d.attack) || 95;
+    if (typeof d.baseDefense !== 'number') d.baseDefense = Number(d.defense) || 20;
+    if (typeof d.baseCrit !== 'number') d.baseCrit = Number(d.crit) || 5;
+
+    let bonusHp = 0;
+    let bonusAtk = 0;
+    let bonusDef = 0;
+    let bonusCrit = 0;
+    let pctHp = 0;
+    let pctAtk = 0;
+    let pctDef = 0;
+
+    const eqCt = d.equipped.caitrang;
+    if (eqCt && ITEM_CATALOG[eqCt.id]) {
+      const def = ITEM_CATALOG[eqCt.id];
+      const starMult = 1 + (eqCt.stars || 0) * 0.08;
+      if (def.stats) {
+        bonusHp += Math.round((def.stats.maxHp || def.stats.hp || 0) * starMult);
+        bonusAtk += Math.round((def.stats.attack || def.stats.atk || 0) * starMult);
+        bonusDef += Math.round((def.stats.defense || def.stats.def || 0) * starMult);
+        bonusCrit += def.stats.crit || 0;
+        pctHp += def.stats.hpPct || 0;
+        pctAtk += def.stats.atkPct || 0;
+        pctDef += def.stats.defPct || 0;
+      }
+      if (Array.isArray(eqCt.socketStats)) {
+        eqCt.socketStats.forEach((st) => {
+          if (!st) return;
+          pctHp += st.hpPct || 0;
+          pctAtk += st.atkPct || 0;
+        });
+      }
+    }
+
+    const prevMaxHp = d.maxHp || d.baseMaxHp;
+    d.maxHp = Math.max(500, Math.round((d.baseMaxHp + bonusHp) * (1 + pctHp / 100)));
+    d.attack = Math.max(10, Math.round((d.baseAttack + bonusAtk) * (1 + pctAtk / 100)));
+    d.defense = Math.max(0, Math.round((d.baseDefense + bonusDef) * (1 + pctDef / 100)));
+    d.crit = Math.min(95, d.baseCrit + bonusCrit);
+    if (d.hp > d.maxHp || d.hp === prevMaxHp) d.hp = d.maxHp;
+  }
+
   recalcStats() {
+    this.recalcDetuStats();
     const p = this.player;
     let bonusHp = 0;
     let bonusKi = 0;
@@ -433,13 +445,27 @@ export class GameEngine {
     const vis = resolveCaitrangVisual(null, eqItem);
     const paths = [];
     if (vis?.mode === 'modular') {
+      const fullNum = NUMERIC_FULL_CAITRANG[vis.key];
       const numParts = NUMERIC_CAITRANG_PARTS[vis.key];
       const base = `nhanvat/caitrang/${vis.key}/`;
-      if (numParts) {
+      if (fullNum) {
+        paths.push(
+          `${base}${fullNum.avt}`, `${base}${fullNum.daudung}`, `${base}${fullNum.dauchay}`,
+          `${base}${fullNum.thandung}`, `${base}${fullNum.thannhay}`, `${base}${fullNum.thanroi}`,
+          `${base}${fullNum.thanbay}`, `${base}${fullNum.thanthu}`,
+          `${base}${fullNum.chandung}`, `${base}${fullNum.changong}`, `${base}${fullNum.channhay}`,
+          `${base}${fullNum.chanroi}`, `${base}${fullNum.chanbay}`,
+          ...fullNum.thanchay.map((f) => `${base}${f}`),
+          ...fullNum.chanchay.map((f) => `${base}${f}`),
+          ...fullNum.attack.map((f) => `${base}${f}`)
+        );
+      } else if (numParts) {
         paths.push(`${base}${numParts.standHead}`, `${base}${numParts.runHead}`, `${base}${numParts.avt}`);
       } else {
-        paths.push(`${base}avt.png`, `${base}daudung.png`, `${base}dauchay.png`, `${base}thandung.png`, `${base}chandung.png`, `${base}thannhay.png`, `${base}channhay.png`, `${base}thanroi.png`, `${base}chanroi.png`, `${base}chanbay.png`);
+        paths.push(`${base}avt.png`, `${base}daudung.png`, `${base}dauchay.png`, `${base}thandung.png`, `${base}chandung.png`, `${base}thannhay.png`, `${base}channhay.png`, `${base}thanroi.png`, `${base}chanroi.png`, `${base}chanbay.png`, `${base}changong.png`, `${base}thanthu.png`);
         for (let k = 1; k <= 5; k++) paths.push(`${base}thanchay (${k}).png`, `${base}chanchay (${k}).png`);
+        const atkFrames = CAITRANG_ATTACK_FRAMES[vis.key];
+        if (Array.isArray(atkFrames)) atkFrames.forEach((f) => paths.push(`${base}${f}`));
       }
     } else if (vis?.mode === 'boss') {
       paths.push(`nhanvat/quai/boss/${vis.key}/f0.png`, `nhanvat/quai/boss/${vis.key}/f1.png`, `nhanvat/quai/boss/${vis.key}/f2.png`);
@@ -631,6 +657,52 @@ export class GameEngine {
     this.recalcStats();
   }
 
+  equipDetuCaitrang(bagIdx) {
+    const p = this.player;
+    if (!p.detu) {
+      sound.playPunch();
+      this.hud.pushBanner('Bạn chưa có Đệ Tử để mặc Cải Trang!', '#fca5a5');
+      return false;
+    }
+    const item = p.bag[bagIdx];
+    if (!item) return false;
+    const def = ITEM_CATALOG[item.id];
+    if (!def || def.slot !== 'caitrang') {
+      this.hud.pushBanner('Đệ Tử chỉ có thể trang bị vật phẩm loại [Cải Trang]!', '#fca5a5');
+      return false;
+    }
+    if (!p.detu.equipped) p.detu.equipped = { caitrang: null };
+    const prev = p.detu.equipped.caitrang;
+    p.detu.equipped.caitrang = item;
+    if (prev) {
+      p.bag[bagIdx] = prev;
+    } else {
+      p.bag.splice(bagIdx, 1);
+    }
+    this._preloadItemVisualAssets(item.id);
+    this.recalcStats();
+    sound.playHeal();
+    this.hud.pushBanner(`Đệ Tử đã mặc [${def.name}]!`, '#67e8f9');
+    return true;
+  }
+
+  unequipDetuCaitrang() {
+    const p = this.player;
+    const eq = p.detu?.equipped?.caitrang;
+    if (!eq) return false;
+    if (p.bag.length >= 20) {
+      sound.playPunch();
+      this.hud.pushBanner('Hành trang đã đầy, không thể tháo Cải Trang Đệ Tử!', '#fca5a5');
+      return false;
+    }
+    p.bag.push(eq);
+    p.detu.equipped.caitrang = null;
+    this.recalcStats();
+    sound.playClick();
+    this.hud.pushBanner('Đã tháo Cải Trang Đệ Tử vào Hành Trang!', '#fde047');
+    return true;
+  }
+
   unlockDetu(godTier = false) {
     const p = this.player;
     const randPlanet = Math.floor(Math.random() * 3);
@@ -638,16 +710,24 @@ export class GameEngine {
       name: godTier ? 'Đệ Tử Thần' : 'Đệ Tử Mabư',
       planet: randPlanet,
       power: godTier ? 250000 : 8000,
+      baseMaxHp: godTier ? 18000 : 2800,
       maxHp: godTier ? 18000 : 2800,
       hp: godTier ? 18000 : 2800,
+      baseAttack: godTier ? 650 : 95,
       attack: godTier ? 650 : 95,
+      equipped: { caitrang: null },
       mode: 'attack',
       modeLabel: 'Tấn Công',
       x: p.x - 45,
       y: p.y,
       dir: 1,
+      isMoving: false,
+      isFlying: false,
+      attackAnimTimer: 0,
+      attackFrame: 0,
       atkTimer: 0
     };
+    this.recalcStats();
     sound.playSuperSaiyan();
     this.hud.pushBanner(`Chúc mừng! Bạn đã thu nhận [${p.detu.name}] sát cánh chiến đấu!`, '#fde047');
   }
@@ -1965,9 +2045,12 @@ export class GameEngine {
       this.petFollower.dir = p.dir;
     }
 
-    // Cập nhật Đệ Tử AI chiến đấu tự động
+    // Cập nhật Đệ Tử AI chiến đấu tự động & chuyển động mượt
     if (p.detu && !p.isFused && p.detu.mode !== 'home') {
       const d = p.detu;
+      d.attackAnimTimer = Math.max(0, (d.attackAnimTimer || 0) - dt);
+      d.isMoving = false;
+      d.isFlying = false;
       let targetMob = null;
       if (d.mode === 'attack' || d.mode === 'protect') {
         // Tìm mục tiêu gần nhất trong O(N) không tạo mảng trung gian filter/sort mỗi frame!
@@ -1988,10 +2071,13 @@ export class GameEngine {
         d.dir = dx >= 0 ? 1 : -1;
         if (Math.abs(dx) > 46) {
           d.x += Math.sign(dx) * 195 * dt;
+          d.isMoving = true;
         } else {
-          d.atkTimer -= dt;
+          d.atkTimer = (d.atkTimer || 0) - dt;
           if (d.atkTimer <= 0) {
             d.atkTimer = 0.85;
+            d.attackAnimTimer = 0.28;
+            d.attackFrame = ((d.attackFrame || 0) + 1) % 5;
             this.applyDamageToMonster(targetMob, d.attack);
             this.skillEffects.push({ type: 'HitSpark', x: targetMob.x, y: targetMob.y + 24, timer: 0, duration: 0.22 });
           }
@@ -2001,13 +2087,20 @@ export class GameEngine {
         if (Math.abs(followX - d.x) > 12) {
           d.dir = followX > d.x ? 1 : -1;
           d.x += Math.sign(followX - d.x) * 190 * dt;
+          d.isMoving = true;
         }
       }
-      const detuG = this.getGroundTopAt(d.x, mapCfg, d.y);
-      if (detuG > 24) {
-        d.y = toriMap ? resolveUnstuckToriY(toriMap, d.x, detuG) : detuG;
+      if (p.isFlying && Math.abs(p.y - d.y) > 8) {
+        d.isFlying = true;
+        d.y += (p.y - d.y) * Math.min(1, dt * 6.5);
       } else {
-        d.y = p.y;
+        const detuG = this.getGroundTopAt(d.x, mapCfg, d.y);
+        if (detuG > 24) {
+          d.y = toriMap ? resolveUnstuckToriY(toriMap, d.x, detuG) : detuG;
+        } else {
+          d.y = p.y;
+          if (p.isFlying) d.isFlying = true;
+        }
       }
     }
 
@@ -3296,31 +3389,47 @@ export class GameEngine {
     }
   }
 
-  // ==================== VẼ NHÂN VẬT MODULAR CHUẨN NHANVAT.JAVA ====================
-  getPlayerAvatarPath() {
-    const p = this.player;
-    const vis = resolveCaitrangVisual(p.tempTransformKey, p.equipped?.caitrang);
+  // ==================== VẼ NHÂN VẬT MODULAR CHUẨN KHỚP NỐI CHÂN-THÂN-ĐẦU ====================
+  _getCharacterAvatarPath(caitrangItem, tempTransformKey, planetIdx, charIdx, isDetu = false) {
+    const vis = resolveCaitrangVisual(tempTransformKey, caitrangItem);
     if (vis?.mode === 'modular') {
+      const fullNum = NUMERIC_FULL_CAITRANG[vis.key];
+      if (fullNum) return `nhanvat/caitrang/${vis.key}/${fullNum.avt}`;
       const numParts = NUMERIC_CAITRANG_PARTS[vis.key];
       if (numParts) return `nhanvat/caitrang/${vis.key}/${numParts.avt}`;
       return `nhanvat/caitrang/${vis.key}/avt.png`;
     }
     if (vis?.mode === 'boss') {
-      const defIcon = p.equipped?.caitrang ? ITEM_CATALOG[p.equipped.caitrang.id]?.icon : null;
+      const defIcon = caitrangItem ? ITEM_CATALOG[caitrangItem.id]?.icon : null;
       return defIcon || `nhanvat/quai/boss/${vis.key}/f0.png`;
     }
     if (vis?.mode === 'npc' && vis.tex) return vis.tex;
     if (vis?.mode === 'icon_head' && vis.iconPath) return vis.iconPath;
 
-    if (p.planet === 0) {
+    if (isDetu) {
+      const detuPlanet = PLANET_DEFS[planetIdx || 0] || PLANET_DEFS[0];
+      return `nhanvat/detu/${detuPlanet.key}/avtlon.png`;
+    }
+    if (planetIdx === 0) {
       const avts = ['Goku_base', 'Krillin_base', 'Yamcha_base'];
-      return `nhanvat/traidat/avatar/${avts[p.characterIndex] || 'Goku_base'}/avt.png`;
+      return `nhanvat/traidat/avatar/${avts[charIdx] || 'Goku_base'}/avt.png`;
     }
-    if (p.planet === 1) {
+    if (planetIdx === 1) {
       const avts = ['Cađíc_base', 'Rađíc_base', 'Kakalot_base'];
-      return `nhanvat/xayda/avatar/${avts[p.characterIndex] || 'Cađíc_base'}/avt.png`;
+      return `nhanvat/xayda/avatar/${avts[charIdx] || 'Cađíc_base'}/avt.png`;
     }
-    return `hud/giaodienngoai/namek/dau_namek_${(p.characterIndex % 3) + 1}.png`;
+    return `hud/giaodienngoai/namek/dau_namek_${(charIdx % 3) + 1}.png`;
+  }
+
+  getPlayerAvatarPath() {
+    const p = this.player;
+    return this._getCharacterAvatarPath(p.equipped?.caitrang, p.tempTransformKey, p.planet, p.characterIndex, false);
+  }
+
+  getDetuAvatarPath() {
+    const d = this.player?.detu;
+    if (!d) return 'nhanvat/detu/traidat/avtlon.png';
+    return this._getCharacterAvatarPath(d.equipped?.caitrang, null, d.planet || 0, 1, true);
   }
 
   drawModularCharacter(ctx, cfg) {
@@ -3342,6 +3451,7 @@ export class GameEngine {
     } = cfg;
 
     const flipX = dir < 0;
+    const dirSign = dir >= 0 ? 1 : -1;
     const vis = caitrangVis || (caitrangKey ? { mode: 'modular', key: caitrangKey } : null);
 
     // 1. Hỗ trợ Cải Trang hóa BOSS / NPC nguyên khối (Fide Vàng #629, Mabư, Xên, Cooler...)
@@ -3368,25 +3478,70 @@ export class GameEngine {
     }
 
     const effCaitrangKey = vis?.mode === 'modular' ? vis.key : null;
-    const numParts = effCaitrangKey ? NUMERIC_CAITRANG_PARTS[effCaitrangKey] : null;
-    const pFolder = (numParts?.planetFallback ?? planetIdx) === 1 ? 'xayda' : 'traidat';
+    const fullNum = effCaitrangKey ? NUMERIC_FULL_CAITRANG[effCaitrangKey] : null;
+    const headNum = effCaitrangKey && !fullNum ? NUMERIC_CAITRANG_PARTS[effCaitrangKey] : null;
+    const pFolder = planetIdx === 1 ? 'xayda' : 'traidat';
     const resolveCloth = (s) => (s === 'set_huy_diet' || s === 'set_thien_su' || s === 'set_than_linh')
       ? 'set_huy_diet'
       : (s === 'set_base' ? 'set_base' : 'set_cam');
-    const safeAoSet = numParts?.suit || (vis?.mode === 'icon_head' ? 'set_huy_diet' : resolveCloth(aoSet));
-    const safeQuanSet = numParts?.suit || (vis?.mode === 'icon_head' ? 'set_huy_diet' : resolveCloth(quanSet));
+    const safeAoSet = headNum?.suit || (vis?.mode === 'icon_head' ? 'set_huy_diet' : resolveCloth(aoSet));
+    const safeQuanSet = headNum?.suit || (vis?.mode === 'icon_head' ? 'set_huy_diet' : resolveCloth(quanSet));
     const aoBase = `nhanvat/${pFolder}/do/${safeAoSet}/`;
     const quanBase = `nhanvat/${pFolder}/do/${safeQuanSet}/`;
 
     let dauPath = '';
     let thanPath = '';
     let chanPath = '';
-    let off = MODULAR_STATE_OFFSETS.DUNG_YEN;
+    let fallbackDau = '';
+    let fallbackThan = '';
+    let fallbackChan = '';
 
-    if (effCaitrangKey && !numParts) {
+    if (fullNum) {
+      const base = `nhanvat/caitrang/${effCaitrangKey}/`;
+      dauPath = state === 'DI_CHUYEN' ? `${base}${fullNum.dauchay}` : `${base}${fullNum.daudung}`;
+      fallbackDau = `${base}${fullNum.daudung}`;
+      fallbackThan = `${base}${fullNum.thandung}`;
+      fallbackChan = `${base}${fullNum.chandung}`;
+      if (attackTimer > 0 && fullNum.attack?.length) {
+        thanPath = `${base}${fullNum.attack[attackFrame % fullNum.attack.length]}`;
+        chanPath = state === 'DI_CHUYEN'
+          ? `${base}${fullNum.chanchay[runFrame % fullNum.chanchay.length]}`
+          : (state === 'NHAY' || state === 'ROI' || state === 'BAY')
+            ? `${base}${fullNum.channhay}`
+            : `${base}${fullNum.changong || fullNum.chandung}`;
+      } else if (state === 'DI_CHUYEN') {
+        thanPath = `${base}${fullNum.thanchay[runFrame % fullNum.thanchay.length]}`;
+        chanPath = `${base}${fullNum.chanchay[runFrame % fullNum.chanchay.length]}`;
+      } else if (state === 'NHAY') {
+        thanPath = `${base}${fullNum.thannhay}`;
+        chanPath = `${base}${fullNum.channhay}`;
+      } else if (state === 'ROI') {
+        thanPath = `${base}${fullNum.thanroi}`;
+        chanPath = `${base}${fullNum.chanroi}`;
+      } else if (state === 'BAY') {
+        thanPath = `${base}${fullNum.thanbay}`;
+        chanPath = `${base}${fullNum.chanbay}`;
+      } else if (state === 'GONG') {
+        thanPath = `${base}${fullNum.thanthu || fullNum.thandung}`;
+        chanPath = `${base}${fullNum.changong || fullNum.chandung}`;
+      } else {
+        thanPath = fallbackThan;
+        chanPath = fallbackChan;
+      }
+    } else if (effCaitrangKey && !headNum) {
       const base = `nhanvat/caitrang/${effCaitrangKey}/`;
       dauPath = state === 'DI_CHUYEN' ? `${base}dauchay.png` : `${base}daudung.png`;
-      if (state === 'DI_CHUYEN') {
+      fallbackDau = `${base}daudung.png`;
+      fallbackThan = `${base}thandung.png`;
+      fallbackChan = `${base}chandung.png`;
+
+      const atkList = CAITRANG_ATTACK_FRAMES[effCaitrangKey];
+      if (attackTimer > 0 && Array.isArray(atkList) && atkList.length > 0) {
+        thanPath = `${base}${atkList[attackFrame % atkList.length]}`;
+        if (state === 'DI_CHUYEN') chanPath = `${base}chanchay (${(runFrame % 5) + 1}).png`;
+        else if (state === 'NHAY' || state === 'ROI' || state === 'BAY') chanPath = `${base}channhay.png`;
+        else chanPath = assets.tex(`${base}changong.png`) ? `${base}changong.png` : fallbackChan;
+      } else if (state === 'DI_CHUYEN') {
         thanPath = `${base}thanchay (${(runFrame % 5) + 1}).png`;
         chanPath = `${base}chanchay (${(runFrame % 5) + 1}).png`;
       } else if (state === 'NHAY') {
@@ -3396,70 +3551,75 @@ export class GameEngine {
         thanPath = `${base}thanroi.png`;
         chanPath = `${base}chanroi.png`;
       } else if (state === 'BAY') {
-        thanPath = `${base}thannhay.png`;
+        thanPath = assets.tex(`${base}thanbay.png`) ? `${base}thanbay.png` : `${base}thannhay.png`;
         chanPath = `${base}chanbay.png`;
+      } else if (state === 'GONG') {
+        thanPath = assets.tex(`${base}thanthu.png`) ? `${base}thanthu.png` : fallbackThan;
+        chanPath = assets.tex(`${base}changong.png`) ? `${base}changong.png` : fallbackChan;
       } else {
-        thanPath = `${base}thandung.png`;
-        chanPath = `${base}chandung.png`;
-      }
-      const ctMap = CAITRANG_EXACT_OFFSETS[effCaitrangKey];
-      if (ctMap && ctMap[state]) {
-        off = ctMap[state];
+        thanPath = fallbackThan;
+        chanPath = fallbackChan;
       }
     } else {
-      if (numParts) {
+      if (headNum) {
         const base = `nhanvat/caitrang/${effCaitrangKey}/`;
-        dauPath = state === 'DI_CHUYEN' ? `${base}${numParts.runHead}` : `${base}${numParts.standHead}`;
+        dauPath = state === 'DI_CHUYEN' ? `${base}${headNum.runHead}` : `${base}${headNum.standHead}`;
+        fallbackDau = `${base}${headNum.standHead}`;
       } else if (vis?.mode === 'icon_head') {
         dauPath = vis.iconPath;
+        fallbackDau = vis.iconPath;
       } else if (planetIdx === 0) {
         const avts = ['Goku_base', 'Krillin_base', 'Yamcha_base'];
         const av = avts[charIdx % 3] || 'Goku_base';
         dauPath = `nhanvat/traidat/avatar/${av}/${state === 'DI_CHUYEN' ? 'dauchay.png' : 'daudung.png'}`;
+        fallbackDau = `nhanvat/traidat/avatar/${av}/daudung.png`;
       } else if (planetIdx === 1) {
         const avts = ['Cađíc_base', 'Rađíc_base', 'Kakalot_base'];
         const av = avts[charIdx % 3] || 'Cađíc_base';
         dauPath = `nhanvat/xayda/avatar/${av}/${state === 'DI_CHUYEN' ? 'dauchay.png' : 'daudung.png'}`;
+        fallbackDau = `nhanvat/xayda/avatar/${av}/daudung.png`;
       } else {
         dauPath = `nhanvat/namek/avatar/namek_base/${state === 'DI_CHUYEN' ? 'dauchay.png' : 'daudung.png'}`;
+        fallbackDau = 'nhanvat/namek/avatar/namek_base/daudung.png';
       }
 
+      fallbackChan = `${quanBase}chandung.png`;
+      fallbackThan = `${aoBase}thandung.png`;
+
       if (attackTimer > 0) {
-        const atkFrames = aoSet === 'set_huy_diet'
+        const atkFrames = safeAoSet === 'set_huy_diet'
           ? ['6261.png', '6262.png', '6263.png', '6264.png', '6265.png']
-          : ['588.png', '589.png', '590.png', '591.png', '592.png'];
+          : (safeAoSet === 'set_base'
+            ? ['588.png', '589.png', '590.png', '591.png', '592.png']
+            : ['thanthu.png', 'thanban.png', 'thannhay.png', 'thanthu.png', 'thanban.png']);
         const cand = `${aoBase}${atkFrames[attackFrame % atkFrames.length]}`;
         thanPath = assets.tex(cand) ? cand : `${aoBase}thannhay.png`;
-        chanPath = `${quanBase}channhay.png`;
+        if (state === 'DI_CHUYEN') chanPath = `${quanBase}chanchay (${(runFrame % 5) + 1}).png`;
+        else if (state === 'NHAY' || state === 'ROI' || state === 'BAY') chanPath = `${quanBase}channhay.png`;
+        else chanPath = assets.tex(`${quanBase}changong.png`) ? `${quanBase}changong.png` : `${quanBase}chandung.png`;
       } else if (state === 'DI_CHUYEN') {
         thanPath = `${aoBase}thanchay (${(runFrame % 5) + 1}).png`;
         chanPath = `${quanBase}chanchay (${(runFrame % 5) + 1}).png`;
-        off = MODULAR_STATE_OFFSETS.DI_CHUYEN[runFrame % 5];
       } else if (state === 'NHAY') {
         thanPath = `${aoBase}thannhay.png`;
         chanPath = `${quanBase}channhay.png`;
-        off = MODULAR_STATE_OFFSETS.NHAY;
       } else if (state === 'ROI') {
         thanPath = `${aoBase}thanroi.png`;
         chanPath = `${quanBase}chanroi.png`;
-        off = MODULAR_STATE_OFFSETS.ROI;
       } else if (state === 'BAY') {
-        thanPath = `${aoBase}thannhay.png`;
+        thanPath = assets.tex(`${aoBase}thanbay.png`) ? `${aoBase}thanbay.png` : `${aoBase}thannhay.png`;
         chanPath = `${quanBase}chanbay.png`;
-        off = MODULAR_STATE_OFFSETS.BAY;
       } else if (state === 'GONG') {
-        thanPath = `${aoBase}thandung.png`;
-        chanPath = assets.tex(`${quanBase}changong.png`) ? `${quanBase}changong.png` : `${quanBase}chandung.png`;
-        off = MODULAR_STATE_OFFSETS.GONG;
+        thanPath = assets.tex(`${aoBase}thangong.png`) ? `${aoBase}thangong.png` : (assets.tex(`${aoBase}thanthu.png`) ? `${aoBase}thanthu.png` : fallbackThan);
+        chanPath = assets.tex(`${quanBase}changong.png`) ? `${quanBase}changong.png` : fallbackChan;
       } else {
-        if (!numParts && vis?.mode !== 'icon_head' && planetIdx === 2 && aoSet === 'set_base' && quanSet === 'set_base') {
+        if (!headNum && vis?.mode !== 'icon_head' && planetIdx === 2 && aoSet === 'set_base' && quanSet === 'set_base') {
           thanPath = 'hud/giaodienngoai/namek/thannamek.png';
           chanPath = 'hud/giaodienngoai/namek/channamek.png';
         } else {
-          thanPath = `${aoBase}thandung.png`;
-          chanPath = `${quanBase}chandung.png`;
+          thanPath = fallbackThan;
+          chanPath = fallbackChan;
         }
-        off = MODULAR_STATE_OFFSETS.DUNG_YEN;
       }
     }
 
@@ -3469,41 +3629,64 @@ export class GameEngine {
       ? 'nhanvat/xayda/avatar/Cađíc_base/daudung.png'
       : (planetIdx === 2 ? 'nhanvat/namek/avatar/namek_base/daudung.png' : 'nhanvat/traidat/avatar/Goku_base/daudung.png');
 
-    const fallbackChan = `${quanBase}chandung.png`;
-    const fallbackThan = `${aoBase}thandung.png`;
-    const fallbackDau = defaultDau;
-
     const actualChanPath = assets.tex(chanPath) ? chanPath : (assets.tex(fallbackChan) ? fallbackChan : defaultChan);
     const actualThanPath = assets.tex(thanPath) ? thanPath : (assets.tex(fallbackThan) ? fallbackThan : defaultThan);
     const actualDauPath = assets.tex(dauPath) ? dauPath : (assets.tex(fallbackDau) ? fallbackDau : defaultDau);
 
-    const chanImg = assets.tex(actualChanPath) || assets.tex(fallbackChan) || assets.tex(defaultChan);
-    const thanImg = assets.tex(actualThanPath) || assets.tex(fallbackThan) || assets.tex(defaultThan);
-    const dauImg = assets.tex(actualDauPath) || assets.tex(fallbackDau) || assets.tex(defaultDau);
+    const chanImg = assets.tex(actualChanPath);
+    const thanImg = assets.tex(actualThanPath);
+    const dauImg = assets.tex(actualDauPath);
     if (!chanImg || !thanImg || !dauImg) return 68;
 
-    const cw = chanImg.naturalWidth * scale;
-    const ch = chanImg.naturalHeight * scale;
-    const tw = thanImg.naturalWidth * scale;
-    const th = thanImg.naturalHeight * scale;
+    const effScale = scale * (effCaitrangKey && CAITRANG_SCALE_MULT[effCaitrangKey] ? CAITRANG_SCALE_MULT[effCaitrangKey] : 1);
+    const cw = chanImg.naturalWidth * effScale;
+    const ch = chanImg.naturalHeight * effScale;
+    const tw = thanImg.naturalWidth * effScale;
+    const th = thanImg.naturalHeight * effScale;
     const isIconHead = vis?.mode === 'icon_head' && actualDauPath === vis.iconPath;
-    const headScale = isIconHead ? Math.min(scale * 1.65, 28 / Math.max(1, dauImg.naturalWidth)) : scale;
+    const hMult = effCaitrangKey && HEAD_SCALE_MULT[effCaitrangKey] ? HEAD_SCALE_MULT[effCaitrangKey] : 1;
+    const headScale = isIconHead ? Math.min(effScale * 1.65, 28 / Math.max(1, dauImg.naturalWidth)) : effScale * hMult;
     const dw = dauImg.naturalWidth * headScale;
     const dh = dauImg.naturalHeight * headScale;
 
-    const dirSign = dir >= 0 ? 1 : -1;
-    const scaleRatio = scale / 0.5;
-    const bob = state === 'DUNG_YEN' ? (Math.floor(this.animClock * 3.5) % 2 === 0 ? 0 : -1.0 * scaleRatio) : 0;
+    const cAnc = MODULAR_PART_ANCHORS[actualChanPath] || [chanImg.naturalWidth, chanImg.naturalHeight, chanImg.naturalWidth / 2, chanImg.naturalHeight * 0.88, 0];
+    const tAnc = MODULAR_PART_ANCHORS[actualThanPath] || [thanImg.naturalWidth, thanImg.naturalHeight, thanImg.naturalWidth / 2, 2, thanImg.naturalWidth / 2, thanImg.naturalHeight * 0.85];
+    const dAnc = isIconHead
+      ? [dauImg.naturalWidth, dauImg.naturalHeight, dauImg.naturalWidth / 2, 2]
+      : (MODULAR_PART_ANCHORS[actualDauPath] || [dauImg.naturalWidth, dauImg.naturalHeight, dauImg.naturalWidth / 2, 2]);
 
-    const chanY = wy + off.chanY * scaleRatio;
-    const thanY = wy + ch + bob - 10.2 * scaleRatio + off.thanY * scaleRatio;
-    const dauY = wy + ch + bob + th + off.dauY * scaleRatio + 3.5 * scaleRatio;
+    const scaleRatio = effScale / 0.5;
+    const bob = state === 'DUNG_YEN'
+      ? Math.sin(this.animClock * 4.5) * 0.75 * scaleRatio
+      : (state === 'DI_CHUYEN'
+        ? [0, -0.8, 0, -1.0, -0.4][runFrame % 5] * scaleRatio
+        : (state === 'GONG' ? Math.sin(this.animClock * 24) * 0.6 * scaleRatio : 0));
 
-    this.drawWorldTex(ctx, actualChanPath, wx - cw / 2 + off.chanX * scaleRatio * dirSign, chanY, cw, ch, flipX);
-    this.drawWorldTex(ctx, actualDauPath, wx - dw / 2 + off.dauX * scaleRatio * dirSign, dauY, dw, dh, flipX);
-    this.drawWorldTex(ctx, actualThanPath, wx - tw / 2 + off.thanX * scaleRatio * dirSign, thanY, tw, th, flipX);
+    // Chuỗi khớp nối cứng từ bàn chân -> hông (chân/thân) -> cổ/cằm (thân/đầu): không bao giờ tách khúc!
+    const chanBottomY = wy - (cAnc[4] || 0) * effScale;
+    const pelvisX = wx;
+    const pelvisY = chanBottomY + cAnc[3] * effScale + bob;
+    const thanBottomY = pelvisY - tAnc[3] * effScale;
+    const neckX = pelvisX + (tAnc[4] - tAnc[2]) * effScale * dirSign;
+    const neckY = thanBottomY + tAnc[5] * effScale;
+    const neckTuck = isIconHead ? 0 : 1.5 * (effScale / 0.29);
+    const dauBottomY = neckY - dAnc[3] * headScale - neckTuck;
 
-    return (dauY - wy) + dh + 6;
+    const alignX = (targetX, drawW, anchorPx, curScale) => targetX - (flipX ? (drawW - anchorPx * curScale) : anchorPx * curScale);
+    const chanX = alignX(pelvisX, cw, cAnc[2], effScale);
+    const thanX = alignX(pelvisX, tw, tAnc[2], effScale);
+    const dauX = alignX(neckX, dw, dAnc[2], headScale);
+
+    this.drawWorldTex(ctx, actualChanPath, chanX, chanBottomY, cw, ch, flipX);
+    if (HEAD_ON_TOP_CAITRANG.has(effCaitrangKey)) {
+      this.drawWorldTex(ctx, actualThanPath, thanX, thanBottomY, tw, th, flipX);
+      this.drawWorldTex(ctx, actualDauPath, dauX, dauBottomY, dw, dh, flipX);
+    } else {
+      this.drawWorldTex(ctx, actualDauPath, dauX, dauBottomY, dw, dh, flipX);
+      this.drawWorldTex(ctx, actualThanPath, thanX, thanBottomY, tw, th, flipX);
+    }
+
+    return Math.max((dauBottomY - wy) + dh, (thanBottomY - wy) + th) + 6;
   }
 
   renderPlayer(ctx) {
@@ -3655,16 +3838,22 @@ export class GameEngine {
     const d = this.player.detu;
     if (!d) return;
     const z = this.worldZoom || 1;
+    const detuCtVis = resolveCaitrangVisual(null, d.equipped?.caitrang);
+    const detuState = d.isFlying ? 'BAY' : (d.isMoving ? 'DI_CHUYEN' : 'DUNG_YEN');
     const topH = this.drawModularCharacter(ctx, {
       wx: d.x,
       wy: d.y,
       dir: d.dir,
-      state: 'DI_CHUYEN',
+      state: detuState,
       runFrame: Math.floor(this.animClock * 11) % 5,
       planetIdx: d.planet,
       charIdx: 1,
       aoSet: 'set_cam',
       quanSet: 'set_cam',
+      caitrangKey: detuCtVis?.mode === 'modular' ? detuCtVis.key : null,
+      caitrangVis: detuCtVis,
+      attackTimer: d.attackAnimTimer || 0,
+      attackFrame: d.attackFrame || 0,
       scale: 0.27
     });
     const { vx, vy } = this.worldToView(d.x, d.y);

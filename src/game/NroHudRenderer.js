@@ -2305,8 +2305,9 @@ export class NroHudRenderer {
       const bagItem = p.bag[this.selectedBagIdx];
       const def = ITEM_CATALOG[bagItem.id];
       if (def) {
+        const showDetuCtBtn = def.slot === 'caitrang' && this.activePanel !== 'CHEST';
         this.fillRectGdx(ctx, 18, 16, 319, 36, '#cbb396', '#78350f', 1.5);
-        this.drawText(ctx, def.name.slice(0, 30), 26, 37, { size: 10, color: '#78350f', bold: true });
+        this.drawText(ctx, def.name.slice(0, showDetuCtBtn ? 21 : 30), 26, 37, { size: 10, color: '#78350f', bold: true });
         const stParts = [];
         if (def.stats) {
           if (def.stats.atkPct) stParts.push(`+${def.stats.atkPct}% SĐ`);
@@ -2320,8 +2321,18 @@ export class NroHudRenderer {
           if (def.stats.tnsmPct) stParts.push(`+${def.stats.tnsmPct}% TN`);
           if (def.stats.speedPct) stParts.push(`+${def.stats.speedPct}% Tốc`);
         }
-        const subInfo = stParts.length > 0 ? stParts.slice(0, 3).join(' • ') : def.desc.slice(0, 40);
-        this.drawText(ctx, subInfo, 26, 22, { size: 8.5, color: stParts.length > 0 ? '#14532d' : '#292524', bold: stParts.length > 0 });
+        const rawSub = stParts.length > 0 ? stParts.slice(0, showDetuCtBtn ? 2 : 3).join(' • ') : def.desc.slice(0, showDetuCtBtn ? 24 : 40);
+        this.drawText(ctx, rawSub, 26, 22, { size: 8.5, color: stParts.length > 0 ? '#14532d' : '#292524', bold: stParts.length > 0 });
+
+        if (showDetuCtBtn) {
+          this.drawTex(ctx, 'hud/giaodientrong/nutchucnang.png', 172, 20, 76, 28);
+          this.drawText(ctx, 'Cho Đệ Tử', 210, 30, { size: 9, color: p.detu ? '#451a03' : '#78716c', bold: true, align: 'center' });
+          this.addHit('btn_equip_detu_ct', 172, 20, 76, 28, () => {
+            if (this.engine.equipDetuCaitrang(this.selectedBagIdx)) {
+              this.selectedBagIdx = -1;
+            }
+          });
+        }
 
         const isGear = ['ao', 'quan', 'gang', 'giay', 'rada', 'caitrang', 'vanbay', 'deolung', 'pet', 'aura'].includes(def.slot);
         const isEarthOneStar = def.id === 'nr_1s' || String(def.id) === '14';
@@ -2530,16 +2541,49 @@ export class NroHudRenderer {
     }
 
     const detuPlanet = PLANET_DEFS[detu.planet || 0] || PLANET_DEFS[0];
-    this.fillRectGdx(ctx, 18, 230, 319, 180, '#cbb396', '#78350f', 1.5);
-    this.drawTex(ctx, `nhanvat/detu/${detuPlanet.key}/avtlon.png`, 30, 330, 56, 64);
+    this.fillRectGdx(ctx, 18, 224, 319, 192, '#cbb396', '#78350f', 1.5);
+    this.drawTex(ctx, this.engine.getDetuAvatarPath(), 30, 338, 56, 62);
 
-    this.drawText(ctx, `${detu.name} (${detuPlanet.name})`, 100, 382, { size: 12.5, color: '#78350f', bold: true });
-    this.drawText(ctx, `Sức mạnh: ${formatNroNum(detu.power)}`, 100, 360, { size: 11, color: '#292524' });
-    this.drawText(ctx, `HP: ${formatNroNum(detu.hp)} / ${formatNroNum(detu.maxHp)}`, 100, 340, { size: 11, color: '#b91c1c', bold: true });
-    this.drawText(ctx, `Sức đánh: ${formatNroNum(detu.attack)}`, 100, 320, { size: 11, color: '#0369a1', bold: true });
-    this.drawText(ctx, `Trạng thái: ${p.isFused ? 'ĐANG HỢP THỂ' : detu.modeLabel}`, 30, 250, {
-      size: 11.5, color: '#15803d', bold: true
+    this.drawText(ctx, `${detu.name} (${detuPlanet.name})`, 96, 390, { size: 12, color: '#78350f', bold: true });
+    this.drawText(ctx, `Sức mạnh: ${formatNroNum(detu.power)}`, 96, 370, { size: 10.5, color: '#292524' });
+    this.drawText(ctx, `HP: ${formatNroNum(detu.hp)} / ${formatNroNum(detu.maxHp)}`, 96, 350, { size: 10.5, color: '#b91c1c', bold: true });
+    this.drawText(ctx, `Sức đánh: ${formatNroNum(detu.attack)}`, 96, 330, { size: 10.5, color: '#0369a1', bold: true });
+    this.drawText(ctx, `Trạng thái: ${p.isFused ? 'ĐANG HỢP THỂ' : detu.modeLabel}`, 30, 304, {
+      size: 11, color: '#15803d', bold: true
     });
+
+    // Ô Cải Trang Đệ Tử
+    const eqCt = detu.equipped?.caitrang;
+    const ctDef = eqCt ? ITEM_CATALOG[eqCt.id] : null;
+    this.fillRectGdx(ctx, 26, 232, 303, 56, '#bfa17c', '#78350f', 1);
+    this.drawTex(ctx, 'hud/giaodientrong/ohanhtrang.jpg', 32, 239, 44, 42);
+    if (ctDef) {
+      this.drawTex(ctx, ctDef.icon, 38, 243, 32, 34);
+      if (eqCt.stars > 0) {
+        this.drawText(ctx, `${eqCt.stars}★`, 35, 242, { size: 8, color: '#0284c7', bold: true });
+      }
+      this.drawText(ctx, ctDef.name.slice(0, 22), 84, 267, { size: 10, color: '#78350f', bold: true });
+      const ctStats = [];
+      if (ctDef.stats?.atkPct) ctStats.push(`+${ctDef.stats.atkPct}% SĐ`);
+      if (ctDef.stats?.hpPct) ctStats.push(`+${ctDef.stats.hpPct}% HP`);
+      if (ctDef.stats?.crit) ctStats.push(`+${ctDef.stats.crit}% CM`);
+      this.drawText(ctx, ctStats.join(' • ') || 'Cải Trang Đệ Tử', 84, 248, { size: 8.8, color: '#14532d', bold: true });
+
+      this.drawTex(ctx, 'hud/giaodientrong/nutchucnang.png', 252, 245, 70, 30);
+      this.drawText(ctx, 'Tháo CT', 287, 256, { size: 9.5, color: '#451a03', bold: true, align: 'center' });
+      this.addHit('btn_unequip_detu_ct', 252, 245, 70, 30, () => {
+        this.engine.unequipDetuCaitrang();
+      });
+    } else {
+      this.drawText(ctx, 'Cải Trang: Chưa mặc', 84, 267, { size: 10, color: '#451a03', bold: true });
+      this.drawText(ctx, 'Chọn Cải Trang ở Hành Trang', 84, 248, { size: 8.5, color: '#292524' });
+      this.drawTex(ctx, 'hud/giaodientrong/nutchucnangclick.png', 252, 245, 70, 30);
+      this.drawText(ctx, 'Mặc CT', 287, 256, { size: 9.5, color: '#14532d', bold: true, align: 'center' });
+      this.addHit('btn_open_bag_for_detu_ct', 252, 245, 70, 30, () => {
+        this.popupTab = 1;
+        this.pushBanner('Chọn 1 Cải Trang trong Hành Trang rồi bấm [Cho Đệ Tử]!', '#fde047');
+      });
+    }
 
     const modes = [
       { key: 'attack', label: 'Tấn Công' },
@@ -2550,7 +2594,7 @@ export class NroHudRenderer {
     for (let i = 0; i < modes.length; i++) {
       const m = modes[i];
       const mx = 20 + (i % 2) * 160;
-      const my = 170 - Math.floor(i / 2) * 44;
+      const my = 172 - Math.floor(i / 2) * 44;
       const active = detu.mode === m.key;
       this.drawTex(
         ctx,
