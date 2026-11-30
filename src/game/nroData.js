@@ -81,7 +81,18 @@ export const NPC_OFFSETS = {
   admin_thanhle: { chanX: 0, chanY: 0, thanX: 0, thanY: -1.0, dauX: -1.2, dauY: -16.0, extraThanY: 0 },
   admin_dungle: { chanX: 0, chanY: 0, thanX: 0, thanY: -0.5, dauX: 1.0, dauY: -19.0, extraThanY: 0 },
   thay_hieu: { chanX: 0, chanY: 0, thanX: 0, thanY: -1.5, dauX: -0.3, dauY: -16.0, extraThanY: 0 },
-  admin_huykhoi: { chanX: 0, chanY: 0, thanX: 0, thanY: -3.0, dauX: -1.2, dauY: -18.0, extraThanY: 0 }
+  admin_huykhoi: { chanX: 0, chanY: 0, thanX: 0, thanY: -3.0, dauX: -1.2, dauY: -18.0, extraThanY: 0 },
+  thuong_de: { mode: 'tori', h: [2, 0], b: [-8, 0], l: [0, 0], headAnchorY: 34, legAnchorY: 12, order: 'body_top' },
+  mr_popo: { mode: 'tori', h: [4, 0], b: [-1, 1], l: [0, 0], headAnchorY: 34, legAnchorY: 14, order: 'body_top' },
+  ong_moori: { mode: 'tori', h: [3, 0], b: [-3, -2], l: [-1, -13], headAnchorY: 32, legAnchorY: 12, order: 'head_top' },
+  ong_paragus: { mode: 'tori', h: [1, -6], b: [-2, -4], l: [-4, 4], headAnchorY: 33, legAnchorY: 12, order: 'head_top' },
+  truong_lao_guru: { mode: 'tori', h: [3, 1], b: [-4, -1], l: [-2, -13], headAnchorY: 32, legAnchorY: 12, order: 'head_top' },
+  vua_vegeta: { mode: 'tori', h: [3, -6], b: [-3, -4], l: [-4, 0], headAnchorY: 35, legAnchorY: 12, order: 'head_top' },
+  bo_mong: { mode: 'tori', h: [2, -1], b: [-3, -21], l: [-2, 0], headAnchorY: 37, legAnchorY: 12, order: 'head_top' },
+  bac_kaio: { mode: 'tori', h: [1, 1], b: [-4, 1], l: [1, -8], headAnchorY: 34, legAnchorY: 14, order: 'body_top' },
+  osin: { mode: 'tori', h: [2, -8], b: [-2, -5], l: [0, -2], headAnchorY: 33, legAnchorY: 12, order: 'head_top' },
+  to_su_kaio: { mode: 'tori', h: [3, -4], b: [-2, -4], l: [1, -1], headAnchorY: 32, legAnchorY: 12, order: 'head_top' },
+  linh_doc_nhan: { mode: 'tori', h: [8, 2], b: [0, -4], l: [-1, 1], headAnchorY: 35, legAnchorY: 12, order: 'body_top' }
 };
 
 // Hệ thống 27 Bí Kíp Chiêu Thức chuẩn 100% NClasses.json từ ElectroHeavenVN/DataNRO (TeaMobi)
@@ -573,252 +584,252 @@ export const MONSTER_TEMPLATES = {
   moc_nhan: {
     id: 'moc_nhan', name: 'Mộc Nhân', renderType: 'dummy',
     idleTex: 'nhanvat/quai/moc_nhan_1.png', hitTex: 'nhanvat/quai/moc_nhan_2.png',
-    scale: 0.58, hp: 120, attack: 0, exp: 65, gold: 80, speed: 0, respawnSec: 3.0
+    scale: 0.34, hp: 120, attack: 0, exp: 65, gold: 80, speed: 0, respawnSec: 3.0
   },
   khung_long: {
     id: 'khung_long', name: 'Khủng Long', renderType: 'frames',
     frames: ['nhanvat/quai/khung_long_1.png', 'nhanvat/quai/khung_long_2.png'],
-    nativeLeft: false, scale: 0.52, hp: 240, attack: 10, exp: 140, gold: 160, dropsMeat: true, speed: 42
+    nativeLeft: false, scale: 0.3, hp: 240, attack: 10, exp: 140, gold: 160, dropsMeat: true, speed: 42
   },
   lon_loi: {
     id: 'lon_loi', name: 'Lợn Lòi', renderType: 'frames',
     frames: ['nhanvat/quai/lon_loi_1.png', 'nhanvat/quai/lon_loi_2.png'],
-    nativeLeft: false, scale: 0.56, hp: 560, attack: 22, exp: 320, gold: 350, speed: 48
+    nativeLeft: false, scale: 0.32, hp: 560, attack: 22, exp: 320, gold: 350, speed: 48
   },
   khung_long_me: {
     id: 'khung_long_me', name: 'Khủng Long Mẹ', renderType: 'frames',
     frames: ['nhanvat/quai/khung_long_1.png', 'nhanvat/quai/khung_long_2.png'],
-    nativeLeft: false, scale: 0.68, hp: 1100, attack: 38, exp: 620, gold: 640, dropsMeat: true, speed: 46
+    nativeLeft: false, scale: 0.39, hp: 1100, attack: 38, exp: 620, gold: 640, dropsMeat: true, speed: 46
   },
   than_lan_xanh: {
     id: 'than_lan_xanh', name: 'Nấm Độc Rừng Sâu', renderType: 'sheet_vertical',
-    sheet: 'vatpham/vanbay/rua/mount_9_0.png', nativeLeft: true, frameCount: 4, drawW: 66, drawH: 66,
+    sheet: 'vatpham/vanbay/rua/mount_9_0.png', nativeLeft: true, frameCount: 4, drawW: 38, drawH: 38,
     hp: 1550, attack: 48, exp: 820, gold: 760, speed: 46
   },
   quy_xuong: {
     id: 'quy_xuong', name: 'Quỷ Đất Rừng Xương', renderType: 'frames',
     frames: ['nhanvat/quai/quy_dat_1.png', 'nhanvat/quai/quy_dat_2.png'],
-    nativeLeft: false, scale: 0.60, hp: 1950, attack: 58, exp: 980, gold: 880, speed: 54
+    nativeLeft: false, scale: 0.35, hp: 1950, attack: 58, exp: 980, gold: 880, speed: 54
   },
   khung_long_bay: {
     id: 'khung_long_bay', name: 'Thằn Lằn Bay', renderType: 'sheet_vertical',
-    sheet: 'vatpham/vanbay/khunglong/myTexture2drong.png', nativeLeft: true, frameCount: 3, drawW: 58, drawH: 58, flyOffset: 26,
+    sheet: 'vatpham/vanbay/khunglong/myTexture2drong.png', nativeLeft: true, frameCount: 3, drawW: 34, drawH: 34, flyOffset: 19,
     hp: 1500, attack: 48, exp: 720, gold: 680, speed: 58
   },
   boss_than_meo: {
     id: 'boss_than_meo', name: 'Thần Mèo Karin (Thách Đấu)', renderType: 'frames',
-    frames: ['nhanvat/npc/than_meo_karin.png'], nativeLeft: true, isBoss: true, scale: 0.54,
+    frames: ['nhanvat/npc/than_meo_karin.png'], nativeLeft: true, isBoss: true, scale: 0.31,
     hp: 5200, attack: 95, exp: 3800, gold: 6000, speed: 78, noAutoRespawn: true, respawnSec: 9999
   },
   tau_pay_pay: {
     id: 'tau_pay_pay', name: 'Sát Thủ Tàu Pảy Pảy', renderType: 'frames',
-    frames: ['nhanvat/quai/tau_pay_pay.png'], nativeLeft: true, isBoss: true, scale: 0.56,
+    frames: ['nhanvat/quai/tau_pay_pay.png'], nativeLeft: true, isBoss: true, scale: 0.32,
     hp: 7800, attack: 135, exp: 5200, gold: 9500, speed: 72, respawnSec: 12
   },
 
   // --- Giai đoạn 2: Quân Đoàn Fide ---
   boss_kuku: {
-    id: 'boss_kuku', name: 'BOSS Kuku', renderType: 'caitrang', caitrangKey: 'xiao', isBoss: true, scale: 0.58,
+    id: 'boss_kuku', name: 'BOSS Kuku', renderType: 'caitrang', caitrangKey: 'xiao', isBoss: true, scale: 0.34,
     hp: 14000, attack: 195, exp: 8500, gold: 12000, speed: 66, respawnSec: 12
   },
   boss_map_dau_dinh: {
-    id: 'boss_map_dau_dinh', name: 'BOSS Mập Đầu Đinh', renderType: 'caitrang', caitrangKey: 'khi_2', isBoss: true, scale: 0.56,
+    id: 'boss_map_dau_dinh', name: 'BOSS Mập Đầu Đinh', renderType: 'caitrang', caitrangKey: 'khi_2', isBoss: true, scale: 0.32,
     hp: 16500, attack: 220, exp: 9500, gold: 13500, speed: 58, respawnSec: 12
   },
   boss_rambo: {
-    id: 'boss_rambo', name: 'BOSS Rambo', renderType: 'caitrang', caitrangKey: 'hop_the_thuong_xayda', isBoss: true, scale: 0.58,
+    id: 'boss_rambo', name: 'BOSS Rambo', renderType: 'caitrang', caitrangKey: 'hop_the_thuong_xayda', isBoss: true, scale: 0.34,
     hp: 19000, attack: 250, exp: 11000, gold: 15000, speed: 68, respawnSec: 12
   },
   tdst_so4: {
     id: 'tdst_so4', name: 'Số 4 Guldo (TDST)', renderType: 'sheet_vertical',
-    sheet: 'vatpham/vanbay/rua/mount_9_0.png', nativeLeft: true, frameCount: 4, drawW: 78, drawH: 78, isBoss: true,
+    sheet: 'vatpham/vanbay/rua/mount_9_0.png', nativeLeft: true, frameCount: 4, drawW: 45, drawH: 45, isBoss: true,
     hp: 22000, attack: 270, exp: 12500, gold: 16000, speed: 60, respawnSec: 14
   },
   tdst_so3: {
-    id: 'tdst_so3', name: 'Số 3 Recoome (TDST)', renderType: 'caitrang', caitrangKey: 'hop_the_thuong_traidat', isBoss: true, scale: 0.62,
+    id: 'tdst_so3', name: 'Số 3 Recoome (TDST)', renderType: 'caitrang', caitrangKey: 'hop_the_thuong_traidat', isBoss: true, scale: 0.36,
     hp: 26000, attack: 310, exp: 14500, gold: 18000, speed: 62, respawnSec: 14
   },
   tdst_so2_so1: {
-    id: 'tdst_so2_so1', name: 'Burter & Jeice (TDST)', renderType: 'caitrang', caitrangKey: 'bong_tai_1_namek', isBoss: true, scale: 0.6,
+    id: 'tdst_so2_so1', name: 'Burter & Jeice (TDST)', renderType: 'caitrang', caitrangKey: 'bong_tai_1_namek', isBoss: true, scale: 0.35,
     hp: 30000, attack: 345, exp: 16500, gold: 20000, speed: 78, respawnSec: 14
   },
   tdst_ginyu: {
-    id: 'tdst_ginyu', name: 'Đội Trưởng Ginyu (TDST)', renderType: 'caitrang', caitrangKey: 'bong_tai_2_xayda', isBoss: true, auraColor: 'tim', scale: 0.64,
+    id: 'tdst_ginyu', name: 'Đội Trưởng Ginyu (TDST)', renderType: 'caitrang', caitrangKey: 'bong_tai_2_xayda', isBoss: true, auraColor: 'tim', scale: 0.37,
     hp: 38000, attack: 390, exp: 22000, gold: 28000, speed: 72, respawnSec: 15
   },
   fide_cap_1: {
     id: 'fide_cap_1', name: 'Fide Đại Đế (Cấp 1)', renderType: 'frames',
-    frames: ['nhanvat/quai/fide_dai_de.png'], nativeLeft: true, isBoss: true, scale: 0.50,
+    frames: ['nhanvat/quai/fide_dai_de.png'], nativeLeft: true, isBoss: true, scale: 0.29,
     hp: 45000, attack: 430, exp: 26000, gold: 32000, speed: 70,
     nextForm: 'fide_cap_2', respawnSec: 18
   },
   fide_cap_2: {
     id: 'fide_cap_2', name: 'Fide Đại Đế (Cấp 2)', renderType: 'frames',
-    frames: ['nhanvat/quai/fide_dai_de.png'], nativeLeft: true, isBoss: true, scale: 0.58,
+    frames: ['nhanvat/quai/fide_dai_de.png'], nativeLeft: true, isBoss: true, scale: 0.34,
     hp: 62000, attack: 510, exp: 35000, gold: 42000, speed: 74,
     nextForm: 'fide_cap_3', respawnSec: 18
   },
   fide_cap_3: {
     id: 'fide_cap_3', name: 'Fide Đại Đế Hoàn Thiện (Cấp 3)', renderType: 'frames',
-    frames: ['nhanvat/quai/fide_dai_de.png'], nativeLeft: true, isBoss: true, auraColor: 'tim', scale: 0.64,
+    frames: ['nhanvat/quai/fide_dai_de.png'], nativeLeft: true, isBoss: true, auraColor: 'tim', scale: 0.37,
     hp: 85000, attack: 620, exp: 52000, gold: 65000, speed: 80,
     resetForm: 'fide_cap_1', respawnSec: 18
   },
 
   // --- Giai đoạn 3: Robot Sát Thủ & Xên Bọ Hùng ---
   android_19: {
-    id: 'android_19', name: 'BOSS Android 19', renderType: 'caitrang', caitrangKey: 'bong_tai_1_traidat', isBoss: true, scale: 0.58,
+    id: 'android_19', name: 'BOSS Android 19', renderType: 'caitrang', caitrangKey: 'bong_tai_1_traidat', isBoss: true, scale: 0.34,
     hp: 68000, attack: 540, exp: 38000, gold: 45000, speed: 66, respawnSec: 14
   },
   dr_kore: {
-    id: 'dr_kore', name: 'BOSS Tiến Sĩ Kôrê (Android 20)', renderType: 'caitrang', caitrangKey: 'bong_tai_2_traidat', isBoss: true, scale: 0.6,
+    id: 'dr_kore', name: 'BOSS Tiến Sĩ Kôrê (Android 20)', renderType: 'caitrang', caitrangKey: 'bong_tai_2_traidat', isBoss: true, scale: 0.35,
     hp: 78000, attack: 590, exp: 44000, gold: 52000, speed: 68, respawnSec: 14
   },
   android_15_14: {
-    id: 'android_15_14', name: 'Android 14 & 15', renderType: 'caitrang', caitrangKey: 'bong_tai_1_xayda', isBoss: true, scale: 0.6,
+    id: 'android_15_14', name: 'Android 14 & 15', renderType: 'caitrang', caitrangKey: 'bong_tai_1_xayda', isBoss: true, scale: 0.35,
     hp: 88000, attack: 640, exp: 48000, gold: 55000, speed: 72, respawnSec: 14
   },
   android_13: {
-    id: 'android_13', name: 'BOSS Super Android 13', renderType: 'caitrang', caitrangKey: 'broly_lssj', isBoss: true, auraColor: 'xanh', scale: 0.65,
+    id: 'android_13', name: 'BOSS Super Android 13', renderType: 'caitrang', caitrangKey: 'broly_lssj', isBoss: true, auraColor: 'xanh', scale: 0.38,
     hp: 115000, attack: 740, exp: 65000, gold: 75000, speed: 76, respawnSec: 16
   },
   pic_poc_kk: {
     id: 'pic_poc_kk', name: 'Sát Thủ Pic - Poc - King Kong', renderType: 'sheet_vertical',
-    sheet: 'vatpham/vanbay/xenvang/mount_17_0.png', nativeLeft: true, frameCount: 4, drawW: 88, drawH: 88, flyOffset: 10, isBoss: true,
+    sheet: 'vatpham/vanbay/xenvang/mount_17_0.png', nativeLeft: true, frameCount: 4, drawW: 51, drawH: 51, flyOffset: 7, isBoss: true,
     hp: 95000, attack: 690, exp: 52000, gold: 58000, speed: 70, respawnSec: 13
   },
   xen_con: {
     id: 'xen_con', name: 'Xên Con', renderType: 'sheet_vertical',
-    sheet: 'vatpham/vanbay/xenxanh/mount_16_0.png', nativeLeft: true, frameCount: 4, drawW: 82, drawH: 78, flyOffset: 10,
+    sheet: 'vatpham/vanbay/xenxanh/mount_16_0.png', nativeLeft: true, frameCount: 4, drawW: 48, drawH: 45, flyOffset: 7,
     hp: 55000, attack: 480, exp: 28000, gold: 25000, speed: 62
   },
   xen_hoan_thien: {
     id: 'xen_hoan_thien', name: 'Xên Hoàn Thiện', renderType: 'frames',
-    frames: ['nhanvat/quai/xen_hoan_thien.png'], nativeLeft: true, isBoss: true, scale: 0.58,
+    frames: ['nhanvat/quai/xen_hoan_thien.png'], nativeLeft: true, isBoss: true, scale: 0.34,
     hp: 135000, attack: 850, exp: 80000, gold: 95000, speed: 76,
     nextForm: 'sieu_bo_hung', respawnSec: 18
   },
   sieu_bo_hung: {
     id: 'sieu_bo_hung', name: 'BOSS Siêu Bọ Hùng', renderType: 'frames',
-    frames: ['nhanvat/quai/xen_hoan_thien.png'], nativeLeft: true, isBoss: true, auraColor: 'xanh', scale: 0.66,
+    frames: ['nhanvat/quai/xen_hoan_thien.png'], nativeLeft: true, isBoss: true, auraColor: 'xanh', scale: 0.38,
     hp: 185000, attack: 1050, exp: 125000, gold: 150000, speed: 82,
     resetForm: 'xen_hoan_thien', respawnSec: 18
   },
 
   // --- Giai đoạn 4: Giải cứu Tương Lai ---
   black_goku: {
-    id: 'black_goku', name: 'BOSS Black Goku', renderType: 'caitrang', caitrangKey: 'goku_black', isBoss: true, scale: 0.62,
+    id: 'black_goku', name: 'BOSS Black Goku', renderType: 'caitrang', caitrangKey: 'goku_black', isBoss: true, scale: 0.36,
     hp: 220000, attack: 1250, exp: 160000, gold: 180000, speed: 80,
     nextForm: 'super_black_goku', respawnSec: 18
   },
   super_black_goku: {
-    id: 'super_black_goku', name: 'BOSS Super Black Goku Rosé', renderType: 'caitrang', caitrangKey: 'goku_black_rose', isBoss: true, auraColor: 'tim', scale: 0.66,
+    id: 'super_black_goku', name: 'BOSS Super Black Goku Rosé', renderType: 'caitrang', caitrangKey: 'goku_black_rose', isBoss: true, auraColor: 'tim', scale: 0.38,
     hp: 310000, attack: 1580, exp: 240000, gold: 280000, speed: 86,
     guaranteedDrop: 'nhan_thoi_khong', resetForm: 'black_goku', respawnSec: 18
   },
 
   // --- Giai đoạn 5 & Phó Bản Cày Cấp ---
   boss_mabu: {
-    id: 'boss_mabu', name: 'BOSS Ma Nhân Mabư (Phi Thuyền Babidi)', renderType: 'caitrang', caitrangKey: 'bong_tai_3_namek', isBoss: true, auraColor: 'tim', scale: 0.66,
+    id: 'boss_mabu', name: 'BOSS Ma Nhân Mabư (Phi Thuyền Babidi)', renderType: 'caitrang', caitrangKey: 'bong_tai_3_namek', isBoss: true, auraColor: 'tim', scale: 0.38,
     hp: 360000, attack: 1750, exp: 290000, gold: 320000, speed: 78,
     guaranteedDrop: 'trung_de_tu', respawnSec: 18
   },
   boss_cooler: {
     id: 'boss_cooler', name: 'BOSS Cooler Hoàn Thiện (Cold)', renderType: 'frames',
-    frames: ['nhanvat/quai/cooler_boss.png'], nativeLeft: true, isBoss: true, auraColor: 'tim', scale: 0.64,
+    frames: ['nhanvat/quai/cooler_boss.png'], nativeLeft: true, isBoss: true, auraColor: 'tim', scale: 0.37,
     hp: 450000, attack: 2100, exp: 380000, gold: 450000, speed: 82,
     guaranteedDrop: 'ao_than_linh', respawnSec: 18
   },
   boss_cumber: {
     id: 'boss_cumber', name: 'ÁC THẦN XAYDA CUMBER', renderType: 'frames',
-    frames: ['nhanvat/quai/cumber_boss.png'], nativeLeft: true, isBoss: true, auraColor: 'tim', scale: 0.70,
+    frames: ['nhanvat/quai/cumber_boss.png'], nativeLeft: true, isBoss: true, auraColor: 'tim', scale: 0.41,
     hp: 680000, attack: 2850, exp: 650000, gold: 800000, speed: 88,
     guaranteedDrop: 'nr_1s', respawnSec: 20
   },
   khi_dot: {
-    id: 'khi_dot', name: 'Khỉ Đột Núi Khỉ', renderType: 'caitrang', caitrangKey: 'khi_7', scale: 0.62,
+    id: 'khi_dot', name: 'Khỉ Đột Núi Khỉ', renderType: 'caitrang', caitrangKey: 'khi_7', scale: 0.36,
     hp: 35000, attack: 360, exp: 18000, gold: 16000, speed: 54
   },
   boss_broly: {
-    id: 'boss_broly', name: 'Siêu Xayda Huyền Thoại Broly', renderType: 'caitrang', caitrangKey: 'broly_lssj', isBoss: true, auraColor: 'xanh', scale: 0.68,
+    id: 'boss_broly', name: 'Siêu Xayda Huyền Thoại Broly', renderType: 'caitrang', caitrangKey: 'broly_lssj', isBoss: true, auraColor: 'xanh', scale: 0.39,
     hp: 250000, attack: 1380, exp: 190000, gold: 220000, speed: 80, respawnSec: 18
   },
   zinba: {
     id: 'zinba', name: 'Quái Thú Băng Tuyết Cold', renderType: 'frames',
     frames: ['vatpham/vatphamgame/pet/zinba/25200.png', 'vatpham/vatphamgame/pet/zinba/25201.png', 'vatpham/vatphamgame/pet/zinba/25202.png', 'vatpham/vatphamgame/pet/zinba/25203.png'],
-    nativeLeft: false, scale: 0.76, hp: 140000, attack: 880, exp: 75000, gold: 65000, speed: 64
+    nativeLeft: false, scale: 0.44, hp: 140000, attack: 880, exp: 75000, gold: 65000, speed: 64
   },
   tuan_loc: {
     id: 'tuan_loc', name: 'Thần Thú Thực Vật', renderType: 'frames',
     frames: ['vatpham/vatphamgame/pet/tuan_loc/6680.png', 'vatpham/vatphamgame/pet/tuan_loc/6681.png', 'vatpham/vatphamgame/pet/tuan_loc/6682.png'],
-    nativeLeft: false, scale: 0.78, hp: 180000, attack: 960, exp: 95000, gold: 82000, speed: 58
+    nativeLeft: false, scale: 0.45, hp: 180000, attack: 960, exp: 95000, gold: 82000, speed: 58
   },
   doc_nhan_tuong: {
-    id: 'doc_nhan_tuong', name: 'Độc Nhãn Đại Tướng (Phó Bản)', renderType: 'caitrang', caitrangKey: 'bong_tai_3_traidat', isBoss: true, scale: 0.64,
+    id: 'doc_nhan_tuong', name: 'Độc Nhãn Đại Tướng (Phó Bản)', renderType: 'caitrang', caitrangKey: 'bong_tai_3_traidat', isBoss: true, scale: 0.37,
     hp: 120000, attack: 720, exp: 110000, gold: 130000, speed: 70, respawnSec: 14
   },
   tuong_xanh_lo: {
-    id: 'tuong_xanh_lo', name: 'Tướng Hải Tặc Xanh Lơ (Kho Báu)', renderType: 'caitrang', caitrangKey: 'bong_tai_3_xayda', isBoss: true, scale: 0.64,
+    id: 'tuong_xanh_lo', name: 'Tướng Hải Tặc Xanh Lơ (Kho Báu)', renderType: 'caitrang', caitrangKey: 'bong_tai_3_xayda', isBoss: true, scale: 0.37,
     hp: 160000, attack: 890, exp: 155000, gold: 195000, speed: 72, respawnSec: 14
   },
   hatchiyack: {
-    id: 'hatchiyack', name: 'Cỗ Máy Hủy Diệt Hatchiyack (Khí Gas)', renderType: 'caitrang', caitrangKey: 'broly_lssj', isBoss: true, auraColor: 'tim', scale: 0.7,
+    id: 'hatchiyack', name: 'Cỗ Máy Hủy Diệt Hatchiyack (Khí Gas)', renderType: 'caitrang', caitrangKey: 'broly_lssj', isBoss: true, auraColor: 'tim', scale: 0.41,
     hp: 420000, attack: 1950, exp: 390000, gold: 420000, speed: 80, respawnSec: 16
   },
   // --- Quái & BOSS Bổ Sung Từ MobTemplates.json (ElectroHeavenVN/DataNRO) ---
   may_do_suc_manh: {
     id: 'may_do_suc_manh', name: 'Máy Đo Sức Mạnh (Phòng Tập)', renderType: 'dummy',
     idleTex: 'nhanvat/quai/moc_nhan_1.png', hitTex: 'nhanvat/quai/moc_nhan_2.png',
-    scale: 0.72, hp: 5000000, attack: 0, exp: 45000, gold: 15000, speed: 0, respawnSec: 2.0
+    scale: 0.42, hp: 5000000, attack: 0, exp: 45000, gold: 15000, speed: 0, respawnSec: 2.0
   },
   oc_muon_hon: {
     id: 'oc_muon_hon', name: 'Ốc Mượn Hồn & Ốc Sên', renderType: 'sheet_vertical',
-    sheet: 'vatpham/vanbay/rua/mount_9_0.png', nativeLeft: true, frameCount: 4, drawW: 68, drawH: 68,
+    sheet: 'vatpham/vanbay/rua/mount_9_0.png', nativeLeft: true, frameCount: 4, drawW: 39, drawH: 39,
     hp: 3000, attack: 55, exp: 950, gold: 880, speed: 44
   },
   bulon_ukulele: {
     id: 'bulon_ukulele', name: 'Bulon & Ukulele (Namếc)', renderType: 'sheet_vertical',
-    sheet: 'vatpham/vanbay/xenvang/mount_17_0.png', nativeLeft: true, frameCount: 4, drawW: 78, drawH: 78,
+    sheet: 'vatpham/vanbay/xenvang/mount_17_0.png', nativeLeft: true, frameCount: 4, drawW: 45, drawH: 45,
     hp: 18000, attack: 215, exp: 8800, gold: 9200, speed: 56
   },
   heo_xayda: {
     id: 'heo_xayda', name: 'Quỷ Đất Xayda', renderType: 'frames',
     frames: ['nhanvat/quai/quy_dat_1.png', 'nhanvat/quai/quy_dat_2.png'],
-    nativeLeft: false, scale: 0.60, hp: 3200, attack: 62, exp: 1100, gold: 960, speed: 52
+    nativeLeft: false, scale: 0.35, hp: 3200, attack: 62, exp: 1100, gold: 960, speed: 52
   },
   nappa_fide: {
-    id: 'nappa_fide', name: 'Chiến Binh Nappa & Appule', renderType: 'caitrang', caitrangKey: 'hop_the_thuong_xayda', scale: 0.58,
+    id: 'nappa_fide', name: 'Chiến Binh Nappa & Appule', renderType: 'caitrang', caitrangKey: 'hop_the_thuong_xayda', scale: 0.34,
     hp: 40000, attack: 380, exp: 21000, gold: 22000, speed: 66
   },
   khi_giap_sat: {
-    id: 'khi_giap_sat', name: 'Khỉ Giáp Sắt & Khỉ Lông Đỏ', renderType: 'caitrang', caitrangKey: 'khi_2', scale: 0.64,
+    id: 'khi_giap_sat', name: 'Khỉ Giáp Sắt & Khỉ Lông Đỏ', renderType: 'caitrang', caitrangKey: 'khi_2', scale: 0.37,
     hp: 350000, attack: 1420, exp: 165000, gold: 145000, speed: 68
   },
   voi_chin_nga: {
     id: 'voi_chin_nga', name: 'BOSS Voi Chín Ngà (Ngũ Hành Sơn)', renderType: 'frames',
     frames: ['vatpham/vatphamgame/pet/zinba/25200.png', 'vatpham/vatphamgame/pet/zinba/25201.png'],
-    nativeLeft: false, isBoss: true, scale: 0.92, hp: 320000, attack: 1450, exp: 220000, gold: 260000, speed: 62, respawnSec: 16
+    nativeLeft: false, isBoss: true, scale: 0.53, hp: 320000, attack: 1450, exp: 220000, gold: 260000, speed: 62, respawnSec: 16
   },
   ga_chin_cua: {
     id: 'ga_chin_cua', name: 'Gà Chín Cựa & Ngựa Hồng Mao', renderType: 'frames',
     frames: ['vatpham/vatphamgame/pet/tuan_loc/6680.png', 'vatpham/vatphamgame/pet/tuan_loc/6681.png'],
-    nativeLeft: false, scale: 0.8, hp: 165000, attack: 940, exp: 92000, gold: 85000, speed: 68
+    nativeLeft: false, scale: 0.46, hp: 165000, attack: 940, exp: 92000, gold: 85000, speed: 68
   },
   robot_bao_ve: {
-    id: 'robot_bao_ve', name: 'Rôbốt Bảo Vệ Hành Tinh M-2', renderType: 'caitrang', caitrangKey: 'bong_tai_2_traidat', scale: 0.62,
+    id: 'robot_bao_ve', name: 'Rôbốt Bảo Vệ Hành Tinh M-2', renderType: 'caitrang', caitrangKey: 'bong_tai_2_traidat', scale: 0.36,
     hp: 260000, attack: 1280, exp: 145000, gold: 135000, speed: 66
   },
   copy_vegeta: {
-    id: 'copy_vegeta', name: 'BOSS Nhân Bản Copy-Vegeta (Potaufeu)', renderType: 'caitrang', caitrangKey: 'bong_tai_3_xayda', isBoss: true, auraColor: 'tim', scale: 0.66,
+    id: 'copy_vegeta', name: 'BOSS Nhân Bản Copy-Vegeta (Potaufeu)', renderType: 'caitrang', caitrangKey: 'bong_tai_3_xayda', isBoss: true, auraColor: 'tim', scale: 0.38,
     hp: 480000, attack: 2250, exp: 420000, gold: 480000, speed: 84, respawnSec: 18
   },
   hirudegarn: {
     id: 'hirudegarn', name: 'MA THẦN HIRUDEGARN (Địa Ngục)', renderType: 'frames',
-    frames: ['nhanvat/quai/cooler_boss.png'], nativeLeft: true, isBoss: true, auraColor: 'tim', scale: 0.74,
+    frames: ['nhanvat/quai/cooler_boss.png'], nativeLeft: true, isBoss: true, auraColor: 'tim', scale: 0.43,
     hp: 580000, attack: 2550, exp: 520000, gold: 620000, speed: 84, respawnSec: 18
   },
   abo_kado: {
-    id: 'abo_kado', name: 'BOSS Hợp Thể Abo & Kado (Dr. Myuu)', renderType: 'caitrang', caitrangKey: 'bong_tai_2_namek', isBoss: true, auraColor: 'xanh', scale: 0.66,
+    id: 'abo_kado', name: 'BOSS Hợp Thể Abo & Kado (Dr. Myuu)', renderType: 'caitrang', caitrangKey: 'bong_tai_2_namek', isBoss: true, auraColor: 'xanh', scale: 0.38,
     hp: 390000, attack: 1880, exp: 310000, gold: 340000, speed: 78, respawnSec: 16
   }
 };
@@ -866,7 +877,7 @@ export const MAPS_CONFIG = [
   // [1] Làng Aru (toriMapId: 0, 1248x576, bgID=0)
   {"id":1,"key":"lang_aru","name":"Làng Aru","toriMapId":0,"teaMobiMapId":0,"bgID":0,"region":"Trái Đất","planetTheme":"traidat","renderStyle":"lang_aru","width":1248,"height":576,"defaultSpawn":{"x":372,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1488,"h":144}],"waypoints":[{"id":"wp_1_2","label":"Vách núi Aru","kind":"left_edge","signRect":{"x":10,"y":220,"w":120,"h":36},"showRangeX":[-50,100],"edgeTriggerX":[-50,24],"groundGlowX":16,"targetMapId":2,"targetX":1380,"targetY":144},{"id":"wp_1_3","label":"Trạm Tàu Vũ Trụ","kind":"door","signRect":{"x":120,"y":220,"w":120,"h":36},"showRangeX":[120,240],"doorRangeX":[135,225],"groundGlowX":180,"targetMapId":3,"targetX":230,"targetY":144},{"id":"wp_1_0","label":"Nhà Gôhan","kind":"door","signRect":{"x":264,"y":220,"w":120,"h":36},"showRangeX":[264,384],"doorRangeX":[279,369],"groundGlowX":324,"targetMapId":0,"targetX":444,"targetY":144},{"id":"wp_1_4","label":"Đồi hoa cúc","kind":"right_edge","signRect":{"x":1118,"y":220,"w":120,"h":36},"showRangeX":[1148,1298],"edgeTriggerX":[1224,1298],"groundGlowX":1232,"targetMapId":4,"targetX":60,"targetY":192}],"npcs":[{"id":"admin_thanhle","name":"Chủ Tiệm Bảo","kind":"modular","folder":"admin_thanhle","x":240,"y":144},{"id":"ba_chip","name":"Đại Ca Ba Chíp","kind":"modular","folder":"admin_huykhoi","x":430,"y":144},{"id":"admin_haidang","name":"Vòng Quay Hải Đăng","kind":"modular","folder":"admin_haidang","x":545,"y":144}],"monsters":[{"template":"moc_nhan","x":750,"minX":750,"maxX":750},{"template":"moc_nhan","x":850,"minX":850,"maxX":850},{"template":"moc_nhan","x":950,"minX":950,"maxX":950},{"template":"khung_long","x":1050,"minX":990,"maxX":1110},{"template":"khung_long","x":1150,"minX":1090,"maxX":1208}]},
   // [2] Vách Núi Aru (toriMapId: 42, 1440x576, bgID=0)
-  {"id":2,"key":"vach_nui_aru","name":"Vách Núi Aru","toriMapId":42,"teaMobiMapId":42,"bgID":0,"region":"Trái Đất","planetTheme":"traidat","renderStyle":"cliff_earth","width":1440,"height":576,"defaultSpawn":{"x":1380,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1680,"h":144}],"waypoints":[{"id":"wp_2_1","label":"Làng Aru","kind":"right_edge","signRect":{"x":1310,"y":220,"w":120,"h":36},"showRangeX":[1340,1490],"edgeTriggerX":[1416,1490],"groundGlowX":1424,"targetMapId":1,"targetX":60,"targetY":144}],"npcs":[{"id":"calich","name":"Calích (Tương Lai)","kind":"sprite","x":320,"y":144,"tex":"nhanvat/npc/npc_calich.png","scale":0.38}],"monsters":[{"template":"khung_long_bay","x":1200,"minX":1040,"maxX":1360},{"template":"khung_long_bay","x":800,"minX":640,"maxX":960}]},
+  {"id":2,"key":"vach_nui_aru","name":"Vách Núi Aru","toriMapId":42,"teaMobiMapId":42,"bgID":0,"region":"Trái Đất","planetTheme":"traidat","renderStyle":"cliff_earth","width":1440,"height":576,"defaultSpawn":{"x":1380,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1680,"h":144}],"waypoints":[{"id":"wp_2_1","label":"Làng Aru","kind":"right_edge","signRect":{"x":1310,"y":220,"w":120,"h":36},"showRangeX":[1340,1490],"edgeTriggerX":[1416,1490],"groundGlowX":1424,"targetMapId":1,"targetX":60,"targetY":144}],"npcs":[{"id":"calich","name":"Calích (Tương Lai)","kind":"sprite","x":320,"y":144,"tex":"nhanvat/npc/npc_calich.png","scale":0.28}],"monsters":[{"template":"khung_long_bay","x":1200,"minX":1040,"maxX":1360},{"template":"khung_long_bay","x":800,"minX":640,"maxX":960}]},
   // [3] Trạm Tàu Vũ Trụ Trái Đất (toriMapId: 24, 768x480, bgID=0)
   {"id":3,"key":"tram_tau_traidat","name":"Trạm Tàu Vũ Trụ Trái Đất","toriMapId":24,"teaMobiMapId":24,"bgID":0,"region":"Trái Đất","planetTheme":"traidat","renderStyle":"spaceport_earth","width":768,"height":480,"defaultSpawn":{"x":230,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1008,"h":144}],"waypoints":[{"id":"wp_3_1","label":"Làng Aru","kind":"door","signRect":{"x":168,"y":220,"w":120,"h":36},"showRangeX":[168,288],"doorRangeX":[183,273],"groundGlowX":228,"targetMapId":1,"targetX":180,"targetY":144}],"npcs":[{"id":"tau_vu_tru","name":"Tàu Vũ Trụ Trái Đất","kind":"spaceship","x":420,"y":144,"tex":"vatpham/taubay/myTexture2dmaybay4b.png"},{"id":"admin_thanhle","name":"Kỹ Sư Đạt (Tiếp Tế)","kind":"modular","folder":"admin_thanhle","x":560,"y":144},{"id":"ruong_do","name":"Rương Đồ Trạm","kind":"chest","x":680,"y":216,"tex":"nhanvat/npc/ruong_do/1.png","avt":"nhanvat/npc/ruong_do/avt_ruong.png"}],"monsters":[]},
   // [4] Đồi Hoa Cúc (toriMapId: 1, 1536x576, bgID=0)
@@ -878,51 +889,51 @@ export const MAPS_CONFIG = [
   // [7] Rừng Xương (toriMapId: 4, 1632x504, bgID=1)
   {"id":7,"key":"rung_xuong","name":"Rừng Xương","toriMapId":4,"teaMobiMapId":4,"bgID":1,"region":"Trái Đất","planetTheme":"traidat","renderStyle":"cliff_earth","width":1632,"height":504,"defaultSpawn":{"x":60,"y":192},"hitboxes":[{"x":-120,"y":0,"w":1872,"h":192}],"waypoints":[{"id":"wp_7_6","label":"Rừng nấm","kind":"left_edge","signRect":{"x":10,"y":220,"w":120,"h":36},"showRangeX":[-50,100],"edgeTriggerX":[-50,24],"groundGlowX":16,"targetMapId":6,"targetX":1572,"targetY":216},{"id":"wp_7_8","label":"Đảo Kame","kind":"right_edge","signRect":{"x":1502,"y":220,"w":120,"h":36},"showRangeX":[1532,1682],"edgeTriggerX":[1608,1682],"groundGlowX":1616,"targetMapId":8,"targetX":60,"targetY":312}],"npcs":[],"monsters":[{"template":"quy_xuong","x":480,"minX":320,"maxX":640},{"template":"quy_xuong","x":960,"minX":800,"maxX":1120},{"template":"quy_xuong","x":1440,"minX":1300,"maxX":1580}]},
   // [8] Đảo Kame (toriMapId: 5, 1728x600, bgID=2)
-  {"id":8,"key":"dao_kame","name":"Đảo Kame","toriMapId":5,"teaMobiMapId":5,"bgID":2,"region":"Trái Đất","planetTheme":"traidat","renderStyle":"dao_kame","width":1728,"height":600,"defaultSpawn":{"x":340,"y":312},"hitboxes":[{"x":-120,"y":0,"w":1968,"h":312}],"waypoints":[{"id":"wp_8_7","label":"Rừng xương","kind":"left_edge","signRect":{"x":10,"y":220,"w":120,"h":36},"showRangeX":[-50,100],"edgeTriggerX":[-50,24],"groundGlowX":16,"targetMapId":7,"targetX":1572,"targetY":168},{"id":"wp_8_9","label":"Đông Karin","kind":"door","signRect":{"x":1060,"y":220,"w":120,"h":36},"showRangeX":[1060,1180],"doorRangeX":[1075,1165],"groundGlowX":1120,"targetMapId":9,"targetX":60,"targetY":144},{"id":"wp_8_15","label":"Nam Kame","kind":"right_edge","signRect":{"x":1598,"y":220,"w":120,"h":36},"showRangeX":[1628,1778],"edgeTriggerX":[1704,1778],"groundGlowX":1712,"targetMapId":15,"targetX":48,"targetY":336}],"npcs":[{"id":"quy_lao_kame","name":"Quy Lão Kame","kind":"sprite","x":430,"y":312,"tex":"nhanvat/npc/quy_lao_kame.png","scale":0.54},{"id":"thay_hieu","name":"Thầy Quyết Pha Lê","kind":"modular","folder":"thay_hieu","x":720,"y":144},{"id":"admin_thanhle","name":"Chủ Tiệm Bảo (Đảo)","kind":"modular","folder":"admin_thanhle","x":1420,"y":144}],"monsters":[]},
+  {"id":8,"key":"dao_kame","name":"Đảo Kame","toriMapId":5,"teaMobiMapId":5,"bgID":2,"region":"Trái Đất","planetTheme":"traidat","renderStyle":"dao_kame","width":1728,"height":600,"defaultSpawn":{"x":340,"y":312},"hitboxes":[{"x":-120,"y":0,"w":1968,"h":312}],"waypoints":[{"id":"wp_8_7","label":"Rừng xương","kind":"left_edge","signRect":{"x":10,"y":220,"w":120,"h":36},"showRangeX":[-50,100],"edgeTriggerX":[-50,24],"groundGlowX":16,"targetMapId":7,"targetX":1572,"targetY":168},{"id":"wp_8_9","label":"Đông Karin","kind":"door","signRect":{"x":1060,"y":220,"w":120,"h":36},"showRangeX":[1060,1180],"doorRangeX":[1075,1165],"groundGlowX":1120,"targetMapId":9,"targetX":60,"targetY":144},{"id":"wp_8_15","label":"Nam Kame","kind":"right_edge","signRect":{"x":1598,"y":220,"w":120,"h":36},"showRangeX":[1628,1778],"edgeTriggerX":[1704,1778],"groundGlowX":1712,"targetMapId":15,"targetX":48,"targetY":336}],"npcs":[{"id":"quy_lao_kame","name":"Quy Lão Kame","kind":"sprite","x":430,"y":312,"tex":"nhanvat/npc/quy_lao_kame.png","scale":0.3},{"id":"thay_hieu","name":"Thầy Quyết Pha Lê","kind":"modular","folder":"thay_hieu","x":720,"y":144},{"id":"admin_thanhle","name":"Chủ Tiệm Bảo (Đảo)","kind":"modular","folder":"admin_thanhle","x":1420,"y":144}],"monsters":[]},
   // [9] Đông Karin (toriMapId: 6, 1248x480, bgID=3)
-  {"id":9,"key":"dong_karin","name":"Đông Karin","toriMapId":6,"teaMobiMapId":6,"bgID":3,"region":"Thần Giới & Karin","planetTheme":"traidat","renderStyle":"forest_earth","width":1248,"height":480,"defaultSpawn":{"x":60,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1488,"h":144}],"waypoints":[{"id":"wp_9_8","label":"Đảo Kame","kind":"left_edge","signRect":{"x":10,"y":220,"w":120,"h":36},"showRangeX":[-50,100],"edgeTriggerX":[-50,24],"groundGlowX":16,"targetMapId":8,"targetX":1120,"targetY":144},{"id":"wp_9_34","label":"Doanh Trại Độc Nhãn","kind":"door","signRect":{"x":760,"y":225,"w":130,"h":36},"showRangeX":[760,880],"doorRangeX":[775,865],"groundGlowX":820,"targetMapId":34,"targetX":100,"targetY":120},{"id":"wp_9_10","label":"Rừng Karin","kind":"right_edge","signRect":{"x":1118,"y":220,"w":120,"h":36},"showRangeX":[1148,1298],"edgeTriggerX":[1224,1298],"groundGlowX":1232,"targetMapId":10,"targetX":890,"targetY":144}],"npcs":[{"id":"linh_doc_nhan","name":"Tướng Quân Khánh","kind":"modular","folder":"admin_dungle","x":820,"y":144}],"monsters":[]},
+  {"id":9,"key":"dong_karin","name":"Đông Karin","toriMapId":6,"teaMobiMapId":6,"bgID":3,"region":"Thần Giới & Karin","planetTheme":"traidat","renderStyle":"forest_earth","width":1248,"height":480,"defaultSpawn":{"x":60,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1488,"h":144}],"waypoints":[{"id":"wp_9_8","label":"Đảo Kame","kind":"left_edge","signRect":{"x":10,"y":220,"w":120,"h":36},"showRangeX":[-50,100],"edgeTriggerX":[-50,24],"groundGlowX":16,"targetMapId":8,"targetX":1120,"targetY":144},{"id":"wp_9_34","label":"Doanh Trại Độc Nhãn","kind":"door","signRect":{"x":760,"y":225,"w":130,"h":36},"showRangeX":[760,880],"doorRangeX":[775,865],"groundGlowX":820,"targetMapId":34,"targetX":100,"targetY":120},{"id":"wp_9_10","label":"Rừng Karin","kind":"right_edge","signRect":{"x":1118,"y":220,"w":120,"h":36},"showRangeX":[1148,1298],"edgeTriggerX":[1224,1298],"groundGlowX":1232,"targetMapId":10,"targetX":890,"targetY":144}],"npcs":[{"id":"linh_doc_nhan","name":"Tướng Quân Khánh","kind":"modular","folder":"linh_doc_nhan","x":820,"y":144}],"monsters":[]},
   // [10] Rừng Karin (toriMapId: 47, 960x480, bgID=3)
-  {"id":10,"key":"rung_karin","name":"Rừng Karin","toriMapId":47,"teaMobiMapId":47,"bgID":3,"region":"Thần Giới & Karin","planetTheme":"traidat","renderStyle":"rung_karin","width":960,"height":480,"defaultSpawn":{"x":480,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1200,"h":144}],"waypoints":[{"id":"wp_10_4","label":"Đồi Hoa Cúc","kind":"left_edge","signRect":{"x":10,"y":220,"w":120,"h":36},"showRangeX":[-50,100],"edgeTriggerX":[-50,24],"groundGlowX":16,"targetMapId":4,"targetX":1236,"targetY":216},{"id":"wp_10_11","label":"Lên Tháp Karin","kind":"door","signRect":{"x":420,"y":285,"w":120,"h":36},"showRangeX":[420,540],"doorRangeX":[435,525],"groundGlowX":480,"targetMapId":11,"targetX":360,"targetY":192,"towerClimbX":[400,560],"towerClimbY":360},{"id":"wp_10_9","label":"Đông Karin","kind":"right_edge","signRect":{"x":830,"y":220,"w":120,"h":36},"showRangeX":[860,1010],"edgeTriggerX":[936,1010],"groundGlowX":944,"targetMapId":9,"targetX":1170,"targetY":144}],"npcs":[{"id":"bo_mong","name":"Bò Mộng","kind":"modular","folder":"admin_huykhoi","x":350,"y":144}],"monsters":[{"template":"quy_xuong","x":200,"minX":80,"maxX":320},{"template":"tau_pay_pay","x":640,"minX":520,"maxX":770},{"template":"quy_xuong","x":830,"minX":720,"maxX":910}]},
+  {"id":10,"key":"rung_karin","name":"Rừng Karin","toriMapId":47,"teaMobiMapId":47,"bgID":3,"region":"Thần Giới & Karin","planetTheme":"traidat","renderStyle":"rung_karin","width":960,"height":480,"defaultSpawn":{"x":480,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1200,"h":144}],"waypoints":[{"id":"wp_10_4","label":"Đồi Hoa Cúc","kind":"left_edge","signRect":{"x":10,"y":220,"w":120,"h":36},"showRangeX":[-50,100],"edgeTriggerX":[-50,24],"groundGlowX":16,"targetMapId":4,"targetX":1236,"targetY":216},{"id":"wp_10_11","label":"Lên Tháp Karin","kind":"door","signRect":{"x":636,"y":285,"w":120,"h":36},"showRangeX":[620,770],"doorRangeX":[648,744],"groundGlowX":696,"targetMapId":11,"targetX":360,"targetY":192,"towerClimbX":[620,770],"towerClimbY":360},{"id":"wp_10_9","label":"Đông Karin","kind":"right_edge","signRect":{"x":830,"y":220,"w":120,"h":36},"showRangeX":[860,1010],"edgeTriggerX":[936,1010],"groundGlowX":944,"targetMapId":9,"targetX":1170,"targetY":144}],"npcs":[{"id":"bo_mong","name":"Bò Mộng","kind":"modular","folder":"bo_mong","x":350,"y":144}],"monsters":[{"template":"quy_xuong","x":200,"minX":80,"maxX":320},{"template":"tau_pay_pay","x":540,"minX":430,"maxX":630},{"template":"quy_xuong","x":830,"minX":720,"maxX":910}]},
   // [11] Tháp Karin (toriMapId: 46, 720x600, bgID=12)
-  {"id":11,"key":"thap_karin","name":"Tháp Karin","toriMapId":46,"teaMobiMapId":46,"bgID":12,"region":"Thần Giới & Karin","planetTheme":"traidat","renderStyle":"thap_karin","width":720,"height":600,"defaultSpawn":{"x":360,"y":192},"hitboxes":[{"x":-120,"y":0,"w":960,"h":192}],"waypoints":[{"id":"wp_11_10","label":"Xuống Rừng Karin","kind":"door","signRect":{"x":300,"y":285,"w":120,"h":36},"showRangeX":[300,420],"doorRangeX":[315,405],"groundGlowX":360,"targetMapId":10,"targetX":480,"targetY":144},{"id":"wp_11_12","label":"Lên Thần Điện","kind":"door","signRect":{"x":245,"y":415,"w":230,"h":52},"showRangeX":[220,500],"doorRangeX":[275,445],"towerClimbX":[230,490],"towerClimbY":440,"targetMapId":12,"targetX":360,"targetY":192}],"npcs":[{"id":"than_meo_karin","name":"Thần Mèo Karin","kind":"sprite","x":280,"y":192,"tex":"nhanvat/npc/than_meo_karin.png","scale":0.56},{"id":"dau_traidat","name":"Cây Đậu Thần","kind":"senzu_tree","x":440,"y":192}],"monsters":[]},
+  {"id":11,"key":"thap_karin","name":"Tháp Karin","toriMapId":46,"teaMobiMapId":46,"bgID":12,"region":"Thần Giới & Karin","planetTheme":"traidat","renderStyle":"thap_karin","width":720,"height":600,"defaultSpawn":{"x":360,"y":192},"hitboxes":[{"x":-120,"y":0,"w":960,"h":192}],"waypoints":[{"id":"wp_11_10","label":"Xuống Rừng Karin","kind":"door","signRect":{"x":300,"y":285,"w":120,"h":36},"showRangeX":[300,420],"doorRangeX":[315,405],"groundGlowX":360,"targetMapId":10,"targetX":480,"targetY":144},{"id":"wp_11_12","label":"Lên Thần Điện","kind":"door","signRect":{"x":245,"y":415,"w":230,"h":52},"showRangeX":[220,500],"doorRangeX":[275,445],"towerClimbX":[230,490],"towerClimbY":440,"targetMapId":12,"targetX":360,"targetY":192}],"npcs":[{"id":"than_meo_karin","name":"Thần Mèo Karin","kind":"sprite","x":280,"y":192,"tex":"nhanvat/npc/than_meo_karin.png","scale":0.3},{"id":"dau_traidat","name":"Cây Đậu Thần","kind":"senzu_tree","x":440,"y":192}],"monsters":[]},
   // [12] Thần Điện (toriMapId: 45, 720x600, bgID=12)
-  {"id":12,"key":"than_dien","name":"Thần Điện","toriMapId":45,"teaMobiMapId":45,"bgID":12,"region":"Thần Giới & Karin","planetTheme":"traidat","renderStyle":"than_dien","width":720,"height":600,"defaultSpawn":{"x":360,"y":192},"hitboxes":[{"x":-120,"y":0,"w":960,"h":192}],"waypoints":[{"id":"wp_12_35","label":"Phó Bản Khí Gas","kind":"door","signRect":{"x":185,"y":290,"w":120,"h":36},"showRangeX":[200,280],"doorRangeX":[215,275],"groundGlowX":245,"targetMapId":35,"targetX":120,"targetY":144},{"id":"wp_12_36","label":"Phòng Tập Thời Gian","kind":"door","signRect":{"x":255,"y":290,"w":120,"h":36},"showRangeX":[275,345],"doorRangeX":[285,335],"groundGlowX":310,"targetMapId":36,"targetX":220,"targetY":144},{"id":"wp_12_11","label":"Xuống Tháp Karin","kind":"door","signRect":{"x":330,"y":290,"w":120,"h":36},"showRangeX":[350,420],"doorRangeX":[360,410],"groundGlowX":385,"targetMapId":11,"targetX":360,"targetY":192},{"id":"wp_12_13","label":"Con Đường Rắn Độc","kind":"door","signRect":{"x":405,"y":290,"w":120,"h":36},"showRangeX":[425,500],"doorRangeX":[435,490],"groundGlowX":465,"targetMapId":13,"targetX":120,"targetY":144}],"npcs":[{"id":"mr_popo","name":"Mr. Popo","kind":"modular","folder":"admin_dungle","x":250,"y":192},{"id":"thuong_de","name":"Thượng Đế (Thần Điện)","kind":"modular","folder":"ong_gohan","x":360,"y":192},{"id":"whis","name":"Thiên Sứ Whis","kind":"sprite","x":460,"y":192,"tex":"nhanvat/npc/npc_whis.png","scale":0.56}],"monsters":[]},
+  {"id":12,"key":"than_dien","name":"Thần Điện","toriMapId":45,"teaMobiMapId":45,"bgID":12,"region":"Thần Giới & Karin","planetTheme":"traidat","renderStyle":"than_dien","width":720,"height":600,"defaultSpawn":{"x":295,"y":192},"hitboxes":[{"x":-120,"y":0,"w":960,"h":192}],"waypoints":[{"id":"wp_12_35","label":"Phó Bản Khí Gas","kind":"door","signRect":{"x":185,"y":290,"w":120,"h":36},"showRangeX":[200,280],"doorRangeX":[215,275],"groundGlowX":245,"targetMapId":35,"targetX":120,"targetY":144},{"id":"wp_12_36","label":"Phòng Tập Thời Gian","kind":"door","signRect":{"x":255,"y":290,"w":120,"h":36},"showRangeX":[275,345],"doorRangeX":[285,335],"groundGlowX":310,"targetMapId":36,"targetX":220,"targetY":144},{"id":"wp_12_11","label":"Xuống Tháp Karin","kind":"door","signRect":{"x":330,"y":290,"w":120,"h":36},"showRangeX":[350,420],"doorRangeX":[360,410],"groundGlowX":385,"targetMapId":11,"targetX":360,"targetY":192},{"id":"wp_12_13","label":"Con Đường Rắn Độc","kind":"door","signRect":{"x":405,"y":290,"w":120,"h":36},"showRangeX":[425,500],"doorRangeX":[435,490],"groundGlowX":465,"targetMapId":13,"targetX":120,"targetY":144}],"npcs":[{"id":"mr_popo","name":"Mr. Popo","kind":"modular","folder":"mr_popo","x":250,"y":192},{"id":"thuong_de","name":"Thượng Đế (Thần Điện)","kind":"modular","folder":"thuong_de","x":360,"y":192},{"id":"whis","name":"Thiên Sứ Whis","kind":"sprite","x":460,"y":192,"tex":"nhanvat/npc/npc_whis.png","scale":0.29}],"monsters":[]},
   // [13] Con Đường Rắn Độc & Kaio (toriMapId: 141, 1680x480, bgID=0)
-  {"id":13,"key":"con_duong_ran_doc","name":"Con Đường Rắn Độc & Kaio","toriMapId":141,"teaMobiMapId":141,"bgID":0,"region":"Thần Giới & Karin","planetTheme":"xayda","renderStyle":"kaio_road","width":1680,"height":480,"defaultSpawn":{"x":109,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1920,"h":144}],"waypoints":[{"id":"wp_13_12","label":"Thần Điện","kind":"left_edge","signRect":{"x":10,"y":220,"w":120,"h":36},"showRangeX":[-50,100],"edgeTriggerX":[-50,24],"groundGlowX":16,"targetMapId":12,"targetX":360,"targetY":192},{"id":"wp_13_46","label":"Địa Ngục Tầng 1-4","kind":"right_edge","signRect":{"x":1550,"y":220,"w":120,"h":36},"showRangeX":[1580,1730],"edgeTriggerX":[1656,1730],"groundGlowX":1664,"targetMapId":46,"targetX":67,"targetY":312}],"npcs":[{"id":"bac_kaio","name":"Thần Vũ Trụ Bắc Kaio","kind":"modular","folder":"ong_gohan","x":1380,"y":144}],"monsters":[{"template":"khung_long_bay","x":563,"minX":418,"maxX":708},{"template":"khi_dot","x":981,"minX":836,"maxX":1126}]},
+  {"id":13,"key":"con_duong_ran_doc","name":"Con Đường Rắn Độc & Kaio","toriMapId":141,"teaMobiMapId":141,"bgID":0,"region":"Thần Giới & Karin","planetTheme":"xayda","renderStyle":"kaio_road","width":1680,"height":480,"defaultSpawn":{"x":109,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1920,"h":144}],"waypoints":[{"id":"wp_13_12","label":"Thần Điện","kind":"left_edge","signRect":{"x":10,"y":220,"w":120,"h":36},"showRangeX":[-50,100],"edgeTriggerX":[-50,24],"groundGlowX":16,"targetMapId":12,"targetX":360,"targetY":192},{"id":"wp_13_46","label":"Địa Ngục Tầng 1-4","kind":"right_edge","signRect":{"x":1550,"y":220,"w":120,"h":36},"showRangeX":[1580,1730],"edgeTriggerX":[1656,1730],"groundGlowX":1664,"targetMapId":46,"targetX":67,"targetY":312}],"npcs":[{"id":"bac_kaio","name":"Thần Vũ Trụ Bắc Kaio","kind":"modular","folder":"bac_kaio","x":1380,"y":144}],"monsters":[{"template":"khung_long_bay","x":563,"minX":418,"maxX":708},{"template":"khi_dot","x":981,"minX":836,"maxX":1126}]},
   // [14] Hành Tinh Bill & Thực Vật (toriMapId: 154, 960x480, bgID=16)
-  {"id":14,"key":"hanh_tinh_bill","name":"Hành Tinh Bill & Thực Vật","toriMapId":154,"teaMobiMapId":154,"bgID":16,"region":"Thần Giới & Karin","planetTheme":"namek","renderStyle":"bill_planet","width":960,"height":480,"defaultSpawn":{"x":128,"y":168},"hitboxes":[{"x":-120,"y":0,"w":1200,"h":168}],"waypoints":[{"id":"wp_14_12","label":"Về Thần Điện","kind":"door","signRect":{"x":29,"y":310,"w":120,"h":36},"showRangeX":[29,149],"doorRangeX":[44,134],"groundGlowX":89,"targetMapId":12,"targetX":360,"targetY":192}],"npcs":[{"id":"whis","name":"Thiên Sứ Whis (Đổi Hủy Diệt)","kind":"sprite","x":187,"y":168,"tex":"nhanvat/npc/npc_whis.png","scale":0.58}],"monsters":[{"template":"tuan_loc","x":423,"minX":339,"maxX":507},{"template":"tuan_loc","x":650,"minX":566,"maxX":734},{"template":"tuan_loc","x":827,"minX":748,"maxX":906}]},
+  {"id":14,"key":"hanh_tinh_bill","name":"Hành Tinh Bill & Thực Vật","toriMapId":154,"teaMobiMapId":154,"bgID":16,"region":"Thần Giới & Karin","planetTheme":"namek","renderStyle":"bill_planet","width":960,"height":480,"defaultSpawn":{"x":128,"y":168},"hitboxes":[{"x":-120,"y":0,"w":1200,"h":168}],"waypoints":[{"id":"wp_14_12","label":"Về Thần Điện","kind":"door","signRect":{"x":29,"y":310,"w":120,"h":36},"showRangeX":[29,149],"doorRangeX":[44,134],"groundGlowX":89,"targetMapId":12,"targetX":360,"targetY":192}],"npcs":[{"id":"whis","name":"Thiên Sứ Whis (Đổi Hủy Diệt)","kind":"sprite","x":187,"y":168,"tex":"nhanvat/npc/npc_whis.png","scale":0.29}],"monsters":[{"template":"tuan_loc","x":423,"minX":339,"maxX":507},{"template":"tuan_loc","x":650,"minX":566,"maxX":734},{"template":"tuan_loc","x":827,"minX":748,"maxX":906}]},
   // [15] Nam Kame & Đảo Bulông (toriMapId: 29, 1560x504, bgID=2)
   {"id":15,"key":"nam_kame","name":"Nam Kame & Đảo Bulông","toriMapId":29,"teaMobiMapId":29,"bgID":2,"region":"Trái Đất Mở Rộng","planetTheme":"traidat","renderStyle":"dao_kame","width":1560,"height":504,"defaultSpawn":{"x":52,"y":336},"hitboxes":[{"x":-120,"y":0,"w":1800,"h":336}],"waypoints":[{"id":"wp_15_8","label":"Đảo Kame","kind":"left_edge","signRect":{"x":10,"y":220,"w":120,"h":36},"showRangeX":[-50,100],"edgeTriggerX":[-50,24],"groundGlowX":16,"targetMapId":8,"targetX":1668,"targetY":312},{"id":"wp_15_43","label":"Ngũ Hành Sơn","kind":"door","signRect":{"x":404,"y":265,"w":120,"h":36},"showRangeX":[404,524],"doorRangeX":[419,509],"groundGlowX":464,"targetMapId":43,"targetX":90,"targetY":192},{"id":"wp_15_16","label":"Đại Hội / Babidi","kind":"door","signRect":{"x":836,"y":230,"w":120,"h":36},"showRangeX":[836,956],"doorRangeX":[851,941],"groundGlowX":896,"targetMapId":16,"targetX":73,"targetY":144},{"id":"wp_15_17","label":"TP. Phía Đông & Ginder","kind":"right_edge","signRect":{"x":1430,"y":220,"w":120,"h":36},"showRangeX":[1460,1610],"edgeTriggerX":[1536,1610],"groundGlowX":1544,"targetMapId":17,"targetX":48,"targetY":168}],"npcs":[],"monsters":[{"template":"than_lan_xanh","x":416,"minX":296,"maxX":536},{"template":"quy_xuong","x":1152,"minX":1016,"maxX":1288}]},
   // [16] Đại Hội Võ Thuật & Tàu Babidi (toriMapId: 52, 768x480, bgID=8)
-  {"id":16,"key":"phi_thuyen_babidi","name":"Đại Hội Võ Thuật & Tàu Babidi","toriMapId":52,"teaMobiMapId":52,"bgID":8,"region":"Trái Đất Mở Rộng","planetTheme":"xayda","renderStyle":"babidi_ship","width":768,"height":480,"defaultSpawn":{"x":73,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1008,"h":144}],"waypoints":[{"id":"wp_16_15","label":"Nam Kame","kind":"left_edge","signRect":{"x":10,"y":220,"w":120,"h":36},"showRangeX":[-50,100],"edgeTriggerX":[-50,24],"groundGlowX":16,"targetMapId":15,"targetX":896,"targetY":144},{"id":"wp_16_37","label":"Thánh Địa Kaio","kind":"right_edge","signRect":{"x":638,"y":220,"w":120,"h":36},"showRangeX":[668,818],"edgeTriggerX":[744,818],"groundGlowX":752,"targetMapId":37,"targetX":48,"targetY":144}],"npcs":[{"id":"osin","name":"Thần Tối Cao Osin","kind":"modular","folder":"admin_huykhoi","x":137,"y":144}],"monsters":[{"template":"pic_poc_kk","x":348,"minX":283,"maxX":413},{"template":"boss_mabu","x":590,"minX":509,"maxX":671}]},
+  {"id":16,"key":"phi_thuyen_babidi","name":"Đại Hội Võ Thuật & Tàu Babidi","toriMapId":52,"teaMobiMapId":52,"bgID":8,"region":"Trái Đất Mở Rộng","planetTheme":"xayda","renderStyle":"babidi_ship","width":768,"height":480,"defaultSpawn":{"x":73,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1008,"h":144}],"waypoints":[{"id":"wp_16_15","label":"Nam Kame","kind":"left_edge","signRect":{"x":10,"y":220,"w":120,"h":36},"showRangeX":[-50,100],"edgeTriggerX":[-50,24],"groundGlowX":16,"targetMapId":15,"targetX":896,"targetY":144},{"id":"wp_16_37","label":"Thánh Địa Kaio","kind":"right_edge","signRect":{"x":638,"y":220,"w":120,"h":36},"showRangeX":[668,818],"edgeTriggerX":[744,818],"groundGlowX":752,"targetMapId":37,"targetX":48,"targetY":144}],"npcs":[{"id":"osin","name":"Thần Tối Cao Osin","kind":"modular","folder":"osin","x":137,"y":144}],"monsters":[{"template":"pic_poc_kk","x":348,"minX":283,"maxX":413},{"template":"boss_mabu","x":590,"minX":509,"maxX":671}]},
   // [17] TP. Phía Đông & Thị Trấn Ginder (toriMapId: 92, 1440x528, bgID=8)
   {"id":17,"key":"thi_tran_ginder","name":"TP. Phía Đông & Thị Trấn Ginder","toriMapId":92,"teaMobiMapId":92,"bgID":8,"region":"Trái Đất Mở Rộng","planetTheme":"traidat","renderStyle":"city_earth","width":1440,"height":528,"defaultSpawn":{"x":48,"y":168},"hitboxes":[{"x":-120,"y":0,"w":1680,"h":168}],"waypoints":[{"id":"wp_17_15","label":"Nam Kame","kind":"left_edge","signRect":{"x":10,"y":220,"w":120,"h":36},"showRangeX":[-50,100],"edgeTriggerX":[-50,24],"groundGlowX":16,"targetMapId":15,"targetX":1504,"targetY":144},{"id":"wp_17_47","label":"Phòng TN Dr. Myuu","kind":"door","signRect":{"x":660,"y":315,"w":120,"h":36},"showRangeX":[660,780],"doorRangeX":[675,765],"groundGlowX":720,"targetMapId":47,"targetX":86,"targetY":216},{"id":"wp_17_18","label":"Võ Đài Xên Bọ Hùng","kind":"right_edge","signRect":{"x":1310,"y":220,"w":120,"h":36},"showRangeX":[1340,1490],"edgeTriggerX":[1416,1490],"groundGlowX":1424,"targetMapId":18,"targetX":48,"targetY":168}],"npcs":[],"monsters":[{"template":"android_19","x":340,"minX":242,"maxX":438},{"template":"dr_kore","x":628,"minX":530,"maxX":726},{"template":"pic_poc_kk","x":929,"minX":831,"maxX":1027},{"template":"pic_poc_kk","x":1191,"minX":1099,"maxX":1283}]},
   // [18] Võ Đài Xên Bọ Hùng (toriMapId: 103, 768x480, bgID=8)
   {"id":18,"key":"vo_dai_xen","name":"Võ Đài Xên Bọ Hùng","toriMapId":103,"teaMobiMapId":103,"bgID":8,"region":"Trái Đất Mở Rộng","planetTheme":"traidat","renderStyle":"cell_arena","width":768,"height":480,"defaultSpawn":{"x":48,"y":168},"hitboxes":[{"x":-120,"y":0,"w":1008,"h":168}],"waypoints":[{"id":"wp_18_17","label":"Thị Trấn Ginder","kind":"left_edge","signRect":{"x":10,"y":220,"w":120,"h":36},"showRangeX":[-50,100],"edgeTriggerX":[-50,24],"groundGlowX":16,"targetMapId":17,"targetX":1388,"targetY":168}],"npcs":[],"monsters":[{"template":"xen_con","x":205,"minX":145,"maxX":265},{"template":"xen_con","x":331,"minX":271,"maxX":391},{"template":"xen_con","x":449,"minX":389,"maxX":509},{"template":"xen_hoan_thien","x":614,"minX":539,"maxX":689}]},
   // [19] Nhà Moori (Namếc) (toriMapId: 22, 768x480, bgID=0)
-  {"id":19,"key":"nha_moori","name":"Nhà Moori (Namếc)","toriMapId":22,"teaMobiMapId":22,"bgID":0,"region":"Hành Tinh Namếc","planetTheme":"namek","renderStyle":"home_namek","width":768,"height":480,"defaultSpawn":{"x":325,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1008,"h":144}],"waypoints":[{"id":"wp_19_20","label":"Làng Mori","kind":"door","signRect":{"x":432,"y":220,"w":120,"h":36},"showRangeX":[432,552],"doorRangeX":[447,537],"groundGlowX":492,"targetMapId":20,"targetX":420,"targetY":144}],"npcs":[{"id":"ruong_do","name":"Rương Đồ","kind":"chest","x":110,"y":144,"tex":"nhanvat/npc/ruong_do/1.png","avt":"nhanvat/npc/ruong_do/avt_ruong.png"},{"id":"dau_traidat","name":"Cây Đậu Thần","kind":"senzu_tree","x":176,"y":144},{"id":"ong_moori","name":"Ông Moori","kind":"modular","folder":"ong_gohan","x":264,"y":144},{"id":"admin_dungle","name":"Admin Sơn","kind":"modular","folder":"admin_dungle","x":600,"y":144}],"monsters":[]},
+  {"id":19,"key":"nha_moori","name":"Nhà Moori (Namếc)","toriMapId":22,"teaMobiMapId":22,"bgID":0,"region":"Hành Tinh Namếc","planetTheme":"namek","renderStyle":"home_namek","width":768,"height":480,"defaultSpawn":{"x":325,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1008,"h":144}],"waypoints":[{"id":"wp_19_20","label":"Làng Mori","kind":"door","signRect":{"x":432,"y":220,"w":120,"h":36},"showRangeX":[432,552],"doorRangeX":[447,537],"groundGlowX":492,"targetMapId":20,"targetX":420,"targetY":144}],"npcs":[{"id":"ruong_do","name":"Rương Đồ","kind":"chest","x":110,"y":144,"tex":"nhanvat/npc/ruong_do/1.png","avt":"nhanvat/npc/ruong_do/avt_ruong.png"},{"id":"dau_traidat","name":"Cây Đậu Thần","kind":"senzu_tree","x":176,"y":144},{"id":"ong_moori","name":"Ông Moori","kind":"modular","folder":"ong_moori","x":264,"y":144},{"id":"admin_dungle","name":"Admin Sơn","kind":"modular","folder":"admin_dungle","x":600,"y":144}],"monsters":[]},
   // [20] Làng Mori (toriMapId: 7, 1248x576, bgID=0)
   {"id":20,"key":"lang_mori","name":"Làng Mori","toriMapId":7,"teaMobiMapId":7,"bgID":0,"region":"Hành Tinh Namếc","planetTheme":"namek","renderStyle":"namek_field","width":1248,"height":576,"defaultSpawn":{"x":401,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1488,"h":144}],"waypoints":[{"id":"wp_20_21","label":"Vách núi Moori & Trạm","kind":"left_edge","signRect":{"x":10,"y":220,"w":120,"h":36},"showRangeX":[-50,100],"edgeTriggerX":[-50,24],"groundGlowX":16,"targetMapId":21,"targetX":717,"targetY":216},{"id":"wp_20_19","label":"Nhà Moori","kind":"door","signRect":{"x":341,"y":300,"w":120,"h":36},"showRangeX":[341,461],"doorRangeX":[356,446],"groundGlowX":401,"targetMapId":19,"targetX":473,"targetY":144},{"id":"wp_20_38","label":"Đồi Nấm Tím & TT. Moori","kind":"right_edge","signRect":{"x":1118,"y":220,"w":120,"h":36},"showRangeX":[1148,1298],"edgeTriggerX":[1224,1298],"groundGlowX":1232,"targetMapId":38,"targetX":48,"targetY":144}],"npcs":[{"id":"admin_thanhle","name":"Tổng Quản Đạt (Namếc)","kind":"modular","folder":"admin_thanhle","x":226,"y":144}],"monsters":[{"template":"moc_nhan","x":547,"minX":547,"maxX":547},{"template":"moc_nhan","x":630,"minX":630,"maxX":630},{"template":"khung_long","x":844,"minX":755,"maxX":933},{"template":"lon_loi","x":1058,"minX":975,"maxX":1141}]},
   // [21] Trạm Namếc & Vách Núi Moori (toriMapId: 25, 768x480, bgID=0)
-  {"id":21,"key":"tram_tau_namek","name":"Trạm Namếc & Vách Núi Moori","toriMapId":25,"teaMobiMapId":25,"bgID":0,"region":"Hành Tinh Namếc","planetTheme":"namek","renderStyle":"namek_field","width":768,"height":480,"defaultSpawn":{"x":137,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1008,"h":144}],"waypoints":[{"id":"wp_21_20","label":"Làng Mori","kind":"right_edge","signRect":{"x":638,"y":220,"w":120,"h":36},"showRangeX":[668,818],"edgeTriggerX":[744,818],"groundGlowX":752,"targetMapId":20,"targetX":48,"targetY":168}],"npcs":[{"id":"tau_vu_tru","name":"Tàu Vũ Trụ Namếc","kind":"spaceship","x":119,"y":144,"tex":"vatpham/taubay/myTexture2dmaybay2.png"},{"id":"calich","name":"Calích (Tương Lai)","kind":"sprite","x":239,"y":144,"tex":"nhanvat/npc/npc_calich.png","scale":0.56}],"monsters":[{"template":"khung_long_bay","x":503,"minX":435,"maxX":571}]},
+  {"id":21,"key":"tram_tau_namek","name":"Trạm Namếc & Vách Núi Moori","toriMapId":25,"teaMobiMapId":25,"bgID":0,"region":"Hành Tinh Namếc","planetTheme":"namek","renderStyle":"namek_field","width":768,"height":480,"defaultSpawn":{"x":137,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1008,"h":144}],"waypoints":[{"id":"wp_21_20","label":"Làng Mori","kind":"right_edge","signRect":{"x":638,"y":220,"w":120,"h":36},"showRangeX":[668,818],"edgeTriggerX":[744,818],"groundGlowX":752,"targetMapId":20,"targetX":48,"targetY":168}],"npcs":[{"id":"tau_vu_tru","name":"Tàu Vũ Trụ Namếc","kind":"spaceship","x":119,"y":144,"tex":"vatpham/taubay/myTexture2dmaybay2.png"},{"id":"calich","name":"Calích (Tương Lai)","kind":"sprite","x":239,"y":144,"tex":"nhanvat/npc/npc_calich.png","scale":0.28}],"monsters":[{"template":"khung_long_bay","x":503,"minX":435,"maxX":571}]},
   // [22] Thung Lũng Namếc & Đảo Guru (toriMapId: 13, 1728x600, bgID=7)
-  {"id":22,"key":"dao_guru","name":"Thung Lũng Namếc & Đảo Guru","toriMapId":13,"teaMobiMapId":13,"bgID":7,"region":"Hành Tinh Namếc","planetTheme":"namek","renderStyle":"namek_field","width":1728,"height":600,"defaultSpawn":{"x":53,"y":336},"hitboxes":[{"x":-120,"y":0,"w":1968,"h":336}],"waypoints":[{"id":"wp_22_38","label":"Đồi Nấm Tím & TT. Moori","kind":"left_edge","signRect":{"x":10,"y":220,"w":120,"h":36},"showRangeX":[-50,100],"edgeTriggerX":[-50,24],"groundGlowX":16,"targetMapId":38,"targetX":1200,"targetY":168},{"id":"wp_22_39","label":"Núi Hoa Vàng & Hoa Tím","kind":"door","signRect":{"x":804,"y":315,"w":120,"h":36},"showRangeX":[804,924],"doorRangeX":[819,909],"groundGlowX":864,"targetMapId":39,"targetX":54,"targetY":336},{"id":"wp_22_23","label":"Vực Maima (Fide)","kind":"right_edge","signRect":{"x":1598,"y":220,"w":120,"h":36},"showRangeX":[1628,1778],"edgeTriggerX":[1704,1778],"groundGlowX":1712,"targetMapId":23,"targetX":55,"targetY":240}],"npcs":[{"id":"truong_lao_guru","name":"Trưởng Lão Guru","kind":"modular","folder":"ong_gohan","x":346,"y":168}],"monsters":[{"template":"khung_long_me","x":691,"minX":576,"maxX":806},{"template":"than_lan_xanh","x":1004,"minX":889,"maxX":1119},{"template":"boss_kuku","x":1382,"minX":1250,"maxX":1514}]},
+  {"id":22,"key":"dao_guru","name":"Thung Lũng Namếc & Đảo Guru","toriMapId":13,"teaMobiMapId":13,"bgID":7,"region":"Hành Tinh Namếc","planetTheme":"namek","renderStyle":"namek_field","width":1728,"height":600,"defaultSpawn":{"x":53,"y":336},"hitboxes":[{"x":-120,"y":0,"w":1968,"h":336}],"waypoints":[{"id":"wp_22_38","label":"Đồi Nấm Tím & TT. Moori","kind":"left_edge","signRect":{"x":10,"y":220,"w":120,"h":36},"showRangeX":[-50,100],"edgeTriggerX":[-50,24],"groundGlowX":16,"targetMapId":38,"targetX":1200,"targetY":168},{"id":"wp_22_39","label":"Núi Hoa Vàng & Hoa Tím","kind":"door","signRect":{"x":804,"y":315,"w":120,"h":36},"showRangeX":[804,924],"doorRangeX":[819,909],"groundGlowX":864,"targetMapId":39,"targetX":54,"targetY":336},{"id":"wp_22_23","label":"Vực Maima (Fide)","kind":"right_edge","signRect":{"x":1598,"y":220,"w":120,"h":36},"showRangeX":[1628,1778],"edgeTriggerX":[1704,1778],"groundGlowX":1712,"targetMapId":23,"targetX":55,"targetY":240}],"npcs":[{"id":"truong_lao_guru","name":"Trưởng Lão Guru","kind":"modular","folder":"truong_lao_guru","x":346,"y":168}],"monsters":[{"template":"khung_long_me","x":691,"minX":576,"maxX":806},{"template":"than_lan_xanh","x":1004,"minX":889,"maxX":1119},{"template":"boss_kuku","x":1382,"minX":1250,"maxX":1514}]},
   // [23] Vực Maima (Quyết Chiến Fide) (toriMapId: 12, 1584x648, bgID=6)
   {"id":23,"key":"vuc_maima","name":"Vực Maima (Quyết Chiến Fide)","toriMapId":12,"teaMobiMapId":12,"bgID":6,"region":"Hành Tinh Namếc","planetTheme":"namek","renderStyle":"namek_field","width":1584,"height":648,"defaultSpawn":{"x":55,"y":240},"hitboxes":[{"x":-120,"y":0,"w":1824,"h":240}],"waypoints":[{"id":"wp_23_22","label":"Đảo Guru","kind":"left_edge","signRect":{"x":10,"y":220,"w":120,"h":36},"showRangeX":[-50,100],"edgeTriggerX":[-50,24],"groundGlowX":16,"targetMapId":22,"targetX":1662,"targetY":264}],"npcs":[],"monsters":[{"template":"tdst_so4","x":289,"minX":206,"maxX":372},{"template":"tdst_so3","x":510,"minX":427,"maxX":593},{"template":"tdst_so2_so1","x":730,"minX":647,"maxX":813},{"template":"tdst_so2_so1","x":882,"minX":813,"maxX":951},{"template":"tdst_ginyu","x":1088,"minX":1005,"maxX":1171},{"template":"fide_cap_1","x":1364,"minX":1254,"maxX":1474}]},
   // [24] Nhà Paragus (Xayda) (toriMapId: 23, 768x480, bgID=8)
-  {"id":24,"key":"nha_paragus","name":"Nhà Paragus (Xayda)","toriMapId":23,"teaMobiMapId":23,"bgID":8,"region":"Hành Tinh Xayda","planetTheme":"xayda","renderStyle":"home_xayda","width":768,"height":480,"defaultSpawn":{"x":325,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1008,"h":144}],"waypoints":[{"id":"wp_24_25","label":"Làng Kakarot","kind":"door","signRect":{"x":432,"y":220,"w":120,"h":36},"showRangeX":[432,552],"doorRangeX":[447,537],"groundGlowX":492,"targetMapId":25,"targetX":540,"targetY":168}],"npcs":[{"id":"ruong_do","name":"Rương Đồ","kind":"chest","x":110,"y":144,"tex":"nhanvat/npc/ruong_do/1.png","avt":"nhanvat/npc/ruong_do/avt_ruong.png"},{"id":"dau_traidat","name":"Cây Đậu Thần","kind":"senzu_tree","x":176,"y":144},{"id":"ong_paragus","name":"Ông Paragus","kind":"modular","folder":"ong_gohan","x":264,"y":144},{"id":"admin_dungle","name":"Admin Sơn","kind":"modular","folder":"admin_dungle","x":600,"y":144}],"monsters":[]},
+  {"id":24,"key":"nha_paragus","name":"Nhà Paragus (Xayda)","toriMapId":23,"teaMobiMapId":23,"bgID":8,"region":"Hành Tinh Xayda","planetTheme":"xayda","renderStyle":"home_xayda","width":768,"height":480,"defaultSpawn":{"x":325,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1008,"h":144}],"waypoints":[{"id":"wp_24_25","label":"Làng Kakarot","kind":"door","signRect":{"x":432,"y":220,"w":120,"h":36},"showRangeX":[432,552],"doorRangeX":[447,537],"groundGlowX":492,"targetMapId":25,"targetX":540,"targetY":168}],"npcs":[{"id":"ruong_do","name":"Rương Đồ","kind":"chest","x":110,"y":144,"tex":"nhanvat/npc/ruong_do/1.png","avt":"nhanvat/npc/ruong_do/avt_ruong.png"},{"id":"dau_traidat","name":"Cây Đậu Thần","kind":"senzu_tree","x":176,"y":144},{"id":"ong_paragus","name":"Ông Paragus","kind":"modular","folder":"ong_paragus","x":264,"y":144},{"id":"admin_dungle","name":"Admin Sơn","kind":"modular","folder":"admin_dungle","x":600,"y":144}],"monsters":[]},
   // [25] Làng Kakarot (toriMapId: 14, 1248x576, bgID=8)
   {"id":25,"key":"lang_kakarot","name":"Làng Kakarot","toriMapId":14,"teaMobiMapId":14,"bgID":8,"region":"Hành Tinh Xayda","planetTheme":"xayda","renderStyle":"xayda_field","width":1248,"height":576,"defaultSpawn":{"x":401,"y":168},"hitboxes":[{"x":-120,"y":0,"w":1488,"h":168}],"waypoints":[{"id":"wp_25_26","label":"Vách núi Kakarot & Trạm","kind":"left_edge","signRect":{"x":10,"y":220,"w":120,"h":36},"showRangeX":[-50,100],"edgeTriggerX":[-50,24],"groundGlowX":16,"targetMapId":26,"targetX":717,"targetY":240},{"id":"wp_25_24","label":"Nhà Paragus","kind":"door","signRect":{"x":341,"y":300,"w":120,"h":36},"showRangeX":[341,461],"doorRangeX":[356,446],"groundGlowX":401,"targetMapId":24,"targetX":473,"targetY":144},{"id":"wp_25_40","label":"Đồi Hoang & Làng Plant","kind":"right_edge","signRect":{"x":1118,"y":220,"w":120,"h":36},"showRangeX":[1148,1298],"edgeTriggerX":[1224,1298],"groundGlowX":1232,"targetMapId":40,"targetX":48,"targetY":168}],"npcs":[{"id":"admin_thanhle","name":"Thương Nhân Khánh","kind":"modular","folder":"admin_thanhle","x":226,"y":168}],"monsters":[{"template":"moc_nhan","x":547,"minX":547,"maxX":547},{"template":"moc_nhan","x":630,"minX":630,"maxX":630},{"template":"khung_long","x":844,"minX":755,"maxX":933},{"template":"lon_loi","x":1058,"minX":975,"maxX":1141}]},
   // [26] Trạm Xayda & Vách Núi Kakarot (toriMapId: 26, 768x480, bgID=8)
-  {"id":26,"key":"tram_tau_xayda","name":"Trạm Xayda & Vách Núi Kakarot","toriMapId":26,"teaMobiMapId":26,"bgID":8,"region":"Hành Tinh Xayda","planetTheme":"xayda","renderStyle":"xayda_field","width":768,"height":480,"defaultSpawn":{"x":137,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1008,"h":144}],"waypoints":[{"id":"wp_26_25","label":"Làng Kakarot","kind":"right_edge","signRect":{"x":638,"y":220,"w":120,"h":36},"showRangeX":[668,818],"edgeTriggerX":[744,818],"groundGlowX":752,"targetMapId":25,"targetX":48,"targetY":168}],"npcs":[{"id":"tau_vu_tru","name":"Tàu Vũ Trụ Xayda","kind":"spaceship","x":119,"y":144,"tex":"vatpham/taubay/myTexture2dmaybay3.png"},{"id":"calich","name":"Calích (Tương Lai)","kind":"sprite","x":239,"y":144,"tex":"nhanvat/npc/npc_calich.png","scale":0.56}],"monsters":[{"template":"khung_long_bay","x":503,"minX":435,"maxX":571}]},
+  {"id":26,"key":"tram_tau_xayda","name":"Trạm Xayda & Vách Núi Kakarot","toriMapId":26,"teaMobiMapId":26,"bgID":8,"region":"Hành Tinh Xayda","planetTheme":"xayda","renderStyle":"xayda_field","width":768,"height":480,"defaultSpawn":{"x":137,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1008,"h":144}],"waypoints":[{"id":"wp_26_25","label":"Làng Kakarot","kind":"right_edge","signRect":{"x":638,"y":220,"w":120,"h":36},"showRangeX":[668,818],"edgeTriggerX":[744,818],"groundGlowX":752,"targetMapId":25,"targetX":48,"targetY":168}],"npcs":[{"id":"tau_vu_tru","name":"Tàu Vũ Trụ Xayda","kind":"spaceship","x":119,"y":144,"tex":"vatpham/taubay/myTexture2dmaybay3.png"},{"id":"calich","name":"Calích (Tương Lai)","kind":"sprite","x":239,"y":144,"tex":"nhanvat/npc/npc_calich.png","scale":0.28}],"monsters":[{"template":"khung_long_bay","x":503,"minX":435,"maxX":571}]},
   // [27] TP. Vegeta & Cụm Núi Khỉ (toriMapId: 19, 1248x504, bgID=10)
-  {"id":27,"key":"tp_vegeta","name":"TP. Vegeta & Cụm Núi Khỉ","toriMapId":19,"teaMobiMapId":19,"bgID":10,"region":"Hành Tinh Xayda","planetTheme":"xayda","renderStyle":"xayda_field","width":1248,"height":504,"defaultSpawn":{"x":48,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1488,"h":144}],"waypoints":[{"id":"wp_27_41","label":"Rừng Nguyên Sinh & Thông XD","kind":"left_edge","signRect":{"x":10,"y":220,"w":120,"h":36},"showRangeX":[-50,100],"edgeTriggerX":[-50,24],"groundGlowX":16,"targetMapId":41,"targetX":1527,"targetY":264},{"id":"wp_27_42","label":"Vách Núi Đen & Hang Khỉ","kind":"right_edge","signRect":{"x":1118,"y":220,"w":120,"h":36},"showRangeX":[1148,1298],"edgeTriggerX":[1224,1298],"groundGlowX":1232,"targetMapId":42,"targetX":66,"targetY":144}],"npcs":[{"id":"vua_vegeta","name":"Vua Vegeta","kind":"modular","folder":"admin_huykhoi","x":184,"y":144}],"monsters":[{"template":"khung_long_me","x":347,"minX":282,"maxX":412},{"template":"boss_map_dau_dinh","x":521,"minX":456,"maxX":586},{"template":"boss_rambo","x":695,"minX":630,"maxX":760},{"template":"khi_dot","x":879,"minX":803,"maxX":955},{"template":"boss_broly","x":1096,"minX":1015,"maxX":1177}]},
+  {"id":27,"key":"tp_vegeta","name":"TP. Vegeta & Cụm Núi Khỉ","toriMapId":19,"teaMobiMapId":19,"bgID":10,"region":"Hành Tinh Xayda","planetTheme":"xayda","renderStyle":"xayda_field","width":1248,"height":504,"defaultSpawn":{"x":48,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1488,"h":144}],"waypoints":[{"id":"wp_27_41","label":"Rừng Nguyên Sinh & Thông XD","kind":"left_edge","signRect":{"x":10,"y":220,"w":120,"h":36},"showRangeX":[-50,100],"edgeTriggerX":[-50,24],"groundGlowX":16,"targetMapId":41,"targetX":1527,"targetY":264},{"id":"wp_27_42","label":"Vách Núi Đen & Hang Khỉ","kind":"right_edge","signRect":{"x":1118,"y":220,"w":120,"h":36},"showRangeX":[1148,1298],"edgeTriggerX":[1224,1298],"groundGlowX":1232,"targetMapId":42,"targetX":66,"targetY":144}],"npcs":[{"id":"vua_vegeta","name":"Vua Vegeta","kind":"modular","folder":"vua_vegeta","x":184,"y":144}],"monsters":[{"template":"khung_long_me","x":347,"minX":282,"maxX":412},{"template":"boss_map_dau_dinh","x":521,"minX":456,"maxX":586},{"template":"boss_rambo","x":695,"minX":630,"maxX":760},{"template":"khi_dot","x":879,"minX":803,"maxX":955},{"template":"boss_broly","x":1096,"minX":1015,"maxX":1177}]},
   // [28] Siêu Thị Liên Hành Tinh (toriMapId: 84, 1080x480, bgID=8)
   {"id":28,"key":"sieu_thi","name":"Siêu Thị Liên Hành Tinh","toriMapId":84,"teaMobiMapId":84,"bgID":8,"region":"Vũ Trụ & Phó Bản","planetTheme":"traidat","renderStyle":"city_earth","width":1080,"height":480,"defaultSpawn":{"x":203,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1320,"h":144}],"waypoints":[{"id":"wp_28_29","label":"Sân Sau Siêu Thị","kind":"right_edge","signRect":{"x":950,"y":220,"w":120,"h":36},"showRangeX":[980,1130],"edgeTriggerX":[1056,1130],"groundGlowX":1064,"targetMapId":29,"targetX":48,"targetY":144}],"npcs":[{"id":"tau_vu_tru","name":"Tàu Vũ Trụ Siêu Thị","kind":"spaceship","x":140,"y":144,"tex":"vatpham/taubay/myTexture2dmaybay4b.png"},{"id":"admin_thanhle","name":"Tổng Quản Đạt (Ký Gửi)","kind":"modular","folder":"admin_thanhle","x":356,"y":144},{"id":"ruong_do","name":"Rương Đồ Chung","kind":"chest","x":483,"y":144,"tex":"nhanvat/npc/ruong_do/1.png","avt":"nhanvat/npc/ruong_do/avt_ruong.png"}],"monsters":[]},
   // [29] Sân Sau Siêu Thị (toriMapId: 104, 960x480, bgID=8)
   {"id":29,"key":"san_sau_sieu_thi","name":"Sân Sau Siêu Thị","toriMapId":104,"teaMobiMapId":104,"bgID":8,"region":"Vũ Trụ & Phó Bản","planetTheme":"traidat","renderStyle":"city_earth","width":960,"height":480,"defaultSpawn":{"x":48,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1200,"h":144}],"waypoints":[{"id":"wp_29_28","label":"Siêu Thị","kind":"left_edge","signRect":{"x":10,"y":220,"w":120,"h":36},"showRangeX":[-50,100],"edgeTriggerX":[-50,24],"groundGlowX":16,"targetMapId":28,"targetX":1016,"targetY":144}],"npcs":[],"monsters":[{"template":"android_15_14","x":293,"minX":217,"maxX":369},{"template":"android_15_14","x":495,"minX":424,"maxX":566},{"template":"android_13","x":748,"minX":662,"maxX":834}]},
   // [30] Thế Giới Tương Lai (toriMapId: 93, 1680x528, bgID=8)
-  {"id":30,"key":"tuong_lai","name":"Thế Giới Tương Lai","toriMapId":93,"teaMobiMapId":93,"bgID":8,"region":"Vũ Trụ & Phó Bản","planetTheme":"xayda","renderStyle":"future_ruins","width":1680,"height":528,"defaultSpawn":{"x":185,"y":168},"hitboxes":[{"x":-120,"y":0,"w":1920,"h":168}],"waypoints":[],"npcs":[{"id":"calich_back","name":"Calích (Về Hiện Tại)","kind":"sprite","x":151,"y":168,"tex":"nhanvat/npc/npc_calich.png","scale":0.56}],"monsters":[{"template":"xen_con","x":538,"minX":420,"maxX":656},{"template":"xen_con","x":857,"minX":739,"maxX":975},{"template":"black_goku","x":1310,"minX":1150,"maxX":1470}]},
+  {"id":30,"key":"tuong_lai","name":"Thế Giới Tương Lai","toriMapId":93,"teaMobiMapId":93,"bgID":8,"region":"Vũ Trụ & Phó Bản","planetTheme":"xayda","renderStyle":"future_ruins","width":1680,"height":528,"defaultSpawn":{"x":185,"y":168},"hitboxes":[{"x":-120,"y":0,"w":1920,"h":168}],"waypoints":[],"npcs":[{"id":"calich_back","name":"Calích (Về Hiện Tại)","kind":"sprite","x":151,"y":168,"tex":"nhanvat/npc/npc_calich.png","scale":0.28}],"monsters":[{"template":"xen_con","x":538,"minX":420,"maxX":656},{"template":"xen_con","x":857,"minX":739,"maxX":975},{"template":"black_goku","x":1310,"minX":1150,"maxX":1470}]},
   // [31] Hành Tinh Cold (Rừng Tuyết) (toriMapId: 109, 1680x576, bgID=8)
   {"id":31,"key":"hanh_tinh_cold","name":"Hành Tinh Cold (Rừng Tuyết)","toriMapId":109,"teaMobiMapId":109,"bgID":8,"region":"Vũ Trụ & Phó Bản","planetTheme":"traidat","renderStyle":"cold_planet","width":1680,"height":576,"defaultSpawn":{"x":197,"y":408},"hitboxes":[{"x":-120,"y":0,"w":1920,"h":408}],"waypoints":[],"npcs":[{"id":"tau_vu_tru","name":"Tàu Vũ Trụ Cold","kind":"spaceship","x":148,"y":408,"tex":"vatpham/taubay/myTexture2dmaybay3.png"}],"monsters":[{"template":"zinba","x":524,"minX":409,"maxX":639},{"template":"zinba","x":885,"minX":770,"maxX":1000},{"template":"boss_cooler","x":1328,"minX":1172,"maxX":1484}]},
   // [32] Hành Tinh Ngục Tù & Yardrat (toriMapId: 155, 1440x960, bgID=17)
@@ -936,7 +947,7 @@ export const MAPS_CONFIG = [
   // [36] Phòng Tập Thời Gian (x2 TNSM) (toriMapId: 49, 1200x600, bgID=13)
   {"id":36,"key":"phong_tap_thoi_gian","name":"Phòng Tập Thời Gian (x2 TNSM)","toriMapId":49,"teaMobiMapId":49,"bgID":13,"region":"Thần Giới & Karin","planetTheme":"traidat","renderStyle":"than_dien","width":1200,"height":600,"defaultSpawn":{"x":224,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1440,"h":144}],"waypoints":[{"id":"wp_36_12","label":"Về Thần Điện","kind":"door","signRect":{"x":164,"y":320,"w":120,"h":36},"showRangeX":[164,284],"doorRangeX":[179,269],"groundGlowX":224,"targetMapId":12,"targetX":360,"targetY":192}],"npcs":[{"id":"thay_hieu","name":"Sư Huynh Quyết (Phòng Tập)","kind":"modular","folder":"thay_hieu","x":360,"y":144}],"monsters":[{"template":"may_do_suc_manh","x":608,"minX":608,"maxX":608},{"template":"may_do_suc_manh","x":768,"minX":768,"maxX":768},{"template":"may_do_suc_manh","x":912,"minX":912,"maxX":912}]},
   // [37] Thánh Địa Kaio (DataNRO) (toriMapId: 50, 720x480, bgID=11)
-  {"id":37,"key":"thanh_dia_kaio","name":"Thánh Địa Kaio (DataNRO)","toriMapId":50,"teaMobiMapId":50,"bgID":11,"region":"Thần Giới & Karin","planetTheme":"namek","renderStyle":"bill_planet","width":720,"height":480,"defaultSpawn":{"x":48,"y":144},"hitboxes":[{"x":-120,"y":0,"w":960,"h":144}],"waypoints":[{"id":"wp_37_16","label":"Về Tàu Babidi","kind":"left_edge","signRect":{"x":10,"y":220,"w":120,"h":36},"showRangeX":[-50,100],"edgeTriggerX":[-50,24],"groundGlowX":16,"targetMapId":16,"targetX":720,"targetY":144}],"npcs":[{"id":"osin","name":"Tổ Sư Kaio","kind":"modular","folder":"ong_gohan","x":118,"y":144}],"monsters":[{"template":"tuan_loc","x":281,"minX":221,"maxX":341},{"template":"black_goku","x":539,"minX":476,"maxX":602}]},
+  {"id":37,"key":"thanh_dia_kaio","name":"Thánh Địa Kaio (DataNRO)","toriMapId":50,"teaMobiMapId":50,"bgID":11,"region":"Thần Giới & Karin","planetTheme":"namek","renderStyle":"bill_planet","width":720,"height":480,"defaultSpawn":{"x":48,"y":144},"hitboxes":[{"x":-120,"y":0,"w":960,"h":144}],"waypoints":[{"id":"wp_37_16","label":"Về Tàu Babidi","kind":"left_edge","signRect":{"x":10,"y":220,"w":120,"h":36},"showRangeX":[-50,100],"edgeTriggerX":[-50,24],"groundGlowX":16,"targetMapId":16,"targetX":720,"targetY":144}],"npcs":[{"id":"osin","name":"Tổ Sư Kaio","kind":"modular","folder":"to_su_kaio","x":118,"y":144}],"monsters":[{"template":"tuan_loc","x":281,"minX":221,"maxX":341},{"template":"black_goku","x":539,"minX":476,"maxX":602}]},
   // [38] Đồi Nấm Tím & TT. Moori (toriMapId: 8, 1248x576, bgID=0)
   {"id":38,"key":"doi_nam_tim","name":"Đồi Nấm Tím & TT. Moori","toriMapId":8,"teaMobiMapId":8,"bgID":0,"region":"Hành Tinh Namếc","planetTheme":"namek","renderStyle":"namek_field","width":1248,"height":576,"defaultSpawn":{"x":48,"y":144},"hitboxes":[{"x":-120,"y":0,"w":1488,"h":144}],"waypoints":[{"id":"wp_38_20","label":"Làng Mori","kind":"left_edge","signRect":{"x":10,"y":220,"w":120,"h":36},"showRangeX":[-50,100],"edgeTriggerX":[-50,24],"groundGlowX":16,"targetMapId":20,"targetX":1200,"targetY":144},{"id":"wp_38_22","label":"Thung Lũng Namếc & Đảo Guru","kind":"right_edge","signRect":{"x":1118,"y":220,"w":120,"h":36},"showRangeX":[1148,1298],"edgeTriggerX":[1224,1298],"groundGlowX":1232,"targetMapId":22,"targetX":53,"targetY":336}],"npcs":[],"monsters":[{"template":"oc_muon_hon","x":294,"minX":198,"maxX":390},{"template":"oc_muon_hon","x":602,"minX":500,"maxX":704},{"template":"khung_long_me","x":922,"minX":813,"maxX":1031}]},
   // [39] Núi Hoa Vàng & Hoa Tím (toriMapId: 31, 1320x576, bgID=6)

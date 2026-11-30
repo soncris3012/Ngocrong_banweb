@@ -548,10 +548,10 @@ export class GameEngine {
       frames: tpl.frames,
       nativeLeft: Boolean(tpl.nativeLeft),
       frameCount: 1,
-      drawW: 64,
-      drawH: 64,
+      drawW: 38,
+      drawH: 38,
       flyOffset: 0,
-      scale: tpl.scale || 0.54,
+      scale: tpl.scale || 0.31,
       isBoss: true,
       noAutoRespawn: true,
       x: 420,
@@ -922,12 +922,12 @@ export class GameEngine {
         sheet: tpl.sheet || null,
         nativeLeft: Boolean(tpl.nativeLeft),
         frameCount: tpl.frameCount || 1,
-        drawW: tpl.drawW || 64,
-        drawH: tpl.drawH || 64,
+        drawW: tpl.drawW || 38,
+        drawH: tpl.drawH || 38,
         flyOffset: tpl.flyOffset || 0,
         caitrangKey: tpl.caitrangKey || null,
         auraColor: tpl.auraColor || null,
-        scale: tpl.scale || 0.7,
+        scale: tpl.scale || 0.4,
         isBoss: Boolean(tpl.isBoss),
         x: m.x,
         y: groundY + (tpl.flyOffset || 0),
@@ -1120,14 +1120,14 @@ export class GameEngine {
       p.attackAnimTimer = 0.42;
       sound.playBeam(p.planet);
       const tx = targetMob ? targetMob.x : p.x + p.dir * 420;
-      const ty = targetMob ? targetMob.y + 28 : p.y + 30;
-      const angle = Math.atan2(ty - (p.y + 30), tx - (p.x + p.dir * 24));
+      const ty = targetMob ? targetMob.y + 18 : p.y + 20;
+      const angle = Math.atan2(ty - (p.y + 20), tx - (p.x + p.dir * 16));
       this.projectiles.push({
         kind: 'beam',
-        startX: p.x + p.dir * 24,
-        startY: p.y + 32,
-        x: p.x + p.dir * 24,
-        y: p.y + 32,
+        startX: p.x + p.dir * 16,
+        startY: p.y + 20,
+        x: p.x + p.dir * 16,
+        y: p.y + 20,
         vx: Math.cos(angle) * 860,
         vy: Math.sin(angle) * 860,
         color: skill.color || '#38bdf8',
@@ -1138,24 +1138,24 @@ export class GameEngine {
       });
     } else if (skill.type === 'solar') {
       sound.playSolarFlare();
-      this.skillEffects.push({ type: 'SolarFlash', x: p.x, y: p.y + 42, timer: 0, duration: 0.6 });
+      this.skillEffects.push({ type: 'SolarFlash', x: p.x, y: p.y + 26, timer: 0, duration: 0.6 });
       this.monsters.forEach((m) => {
         if (!m.dead && Math.hypot(m.x - p.x, m.y - p.y) <= skill.range) {
           m.stunTimer = 4.0;
           this.applyDamageToMonster(m, p.attack * skill.mult * lvMult);
-          this.spawnFloatingText(m.x, m.y + 68, 'CHOÁNG!', '#fde047');
+          this.spawnFloatingText(m.x, m.y + 44, 'CHOÁNG!', '#fde047');
         }
       });
     } else if (skill.type === 'spirit') {
       sound.playBeam(p.planet);
       const tx = targetMob ? targetMob.x : p.x + p.dir * 260;
-      const ty = targetMob ? targetMob.y + 24 : p.y + 24;
+      const ty = targetMob ? targetMob.y + 16 : p.y + 16;
       this.projectiles.push({
         kind: 'orb',
         x: p.x,
-        y: p.y + 115,
+        y: p.y + 72,
         vx: (tx - p.x) * 1.9,
-        vy: (ty - (p.y + 115)) * 1.9,
+        vy: (ty - (p.y + 72)) * 1.9,
         color: skill.color || '#60a5fa',
         dmg: p.attack * skill.mult * lvMult,
         aoe: 150,
@@ -1167,7 +1167,7 @@ export class GameEngine {
       this.recalcStats();
       p.hp = p.maxHp;
       sound.playSuperSaiyan();
-      this.skillEffects.push({ type: 'SolarFlash', x: p.x, y: p.y + 35, timer: 0, duration: 0.5 });
+      this.skillEffects.push({ type: 'SolarFlash', x: p.x, y: p.y + 22, timer: 0, duration: 0.5 });
       this.hud.pushBanner(
         p.tempTransformKey ? `Biến hình [${skill.name}]! Sức chiến đấu tăng vọt!` : 'Đã thu hồi trạng thái Biến Hình.',
         '#fde047'
@@ -1180,7 +1180,7 @@ export class GameEngine {
       p.hp = Math.min(p.maxHp, p.hp + addHp);
       p.ki = Math.min(p.maxKi, p.ki + addKi);
       sound.playAuraCharge();
-      this.spawnFloatingText(p.x, p.y + 76, `+${formatNroNum(addHp)} HP / +${formatNroNum(addKi)} KI`, '#67e8f9');
+      this.spawnFloatingText(p.x, p.y + 48, `+${formatNroNum(addHp)} HP / +${formatNroNum(addKi)} KI`, '#67e8f9');
     } else if (skill.type === 'shield') {
       p.shieldTimer = 8.5;
       sound.playHeal();
@@ -1188,11 +1188,11 @@ export class GameEngine {
     } else if (skill.type === 'tele') {
       if (targetMob) {
         this.skillEffects.push({ type: 'Tele', x: p.x, y: p.y, timer: 0, duration: 0.25 });
-        p.x = targetMob.x - p.dir * 38;
+        p.x = targetMob.x - p.dir * 26;
         p.y = targetMob.y;
         sound.playJump();
         this.applyDamageToMonster(targetMob, p.attack * skill.mult * lvMult, true);
-        this.skillEffects.push({ type: 'HitSpark', x: targetMob.x, y: targetMob.y + 30, timer: 0, duration: 0.3 });
+        this.skillEffects.push({ type: 'HitSpark', x: targetMob.x, y: targetMob.y + 18, timer: 0, duration: 0.3 });
       }
     } else if (skill.type === 'whistle') {
       p.buffs.hp = 180;
@@ -1914,7 +1914,7 @@ export class GameEngine {
     const usableH = Math.max(240, (cfg.height || 480) - 24);
     const zx = mapW < this.vw ? (this.vw / mapW) : 1;
     const zy = usableH < this.vh ? (this.vh / usableH) : 1;
-    return Math.min(1.88, Math.max(1, zx, zy));
+    return Math.min(1.88, Math.max(1.42, zx, zy));
   }
 
   updateCamera(dt) {
@@ -2145,6 +2145,9 @@ export class GameEngine {
 
   // ==================== CẤU HÌNH PARALLAX CHUẨN TEA MOBI THEO CẶP (bgID, bgType) ====================
   _getBgDefinition(mapCfg, toriMap = null) {
+    if (toriMap && toriMap.id === 148) {
+      return { sky: ['#020806', '#04120e', '#081e18'], layers: [] };
+    }
     const bgId = (toriMap && typeof toriMap.bgID === 'number' && toriMap.bgID >= 0)
       ? toriMap.bgID
       : (typeof mapCfg?.bgID === 'number' && mapCfg.bgID >= 0 ? mapCfg.bgID : 0);
@@ -2156,8 +2159,8 @@ export class GameEngine {
         sun: { path: 'bg/sun0.png', rx: 0.72, topY: 38, scale: 0.5 },
         layers: [
           { path: 'bg/b03.png', sx: 0.03, baseY: 380, h: 150, sy: 0.05, fillBelow: '#3bcdf8' },
-          { path: 'bg/b02.png', sx: 0.10, baseY: 235, h: 154, sy: 0.14 },
-          { path: 'bg/b01.png', sx: 0.22, baseY: 155, h: 146, sy: 0.24 },
+          { path: 'bg/b02.png', sx: 0.10, baseY: 235, h: 154, sy: 0.14, fillBelow: '#4cb65d' },
+          { path: 'bg/b01.png', sx: 0.22, baseY: 155, h: 146, sy: 0.24, fillBelow: '#147414' },
           { path: 'bg/b00.png', sx: 0.38, baseY: 60, h: 160, sy: 0.35, fillBelow: '#155e1d' }
         ]
       },
@@ -2166,8 +2169,8 @@ export class GameEngine {
         sun: { path: 'bg/sun0.png', rx: 0.72, topY: 38, scale: 0.5 },
         layers: [
           { path: 'bg/b03-1.png', sx: 0.03, baseY: 380, h: 150, sy: 0.05, fillBelow: '#0072b6' },
-          { path: 'bg/b02-1.png', sx: 0.10, baseY: 235, h: 154, sy: 0.14 },
-          { path: 'bg/b01-1.png', sx: 0.22, baseY: 155, h: 146, sy: 0.24 },
+          { path: 'bg/b02-1.png', sx: 0.10, baseY: 235, h: 154, sy: 0.14, fillBelow: '#0c2c4c' },
+          { path: 'bg/b01-1.png', sx: 0.22, baseY: 155, h: 146, sy: 0.24, fillBelow: '#604010' },
           { path: 'bg/b00-1.png', sx: 0.38, baseY: 60, h: 160, sy: 0.35, fillBelow: '#755c24' }
         ]
       },
@@ -2176,8 +2179,8 @@ export class GameEngine {
         sun: { path: 'bg/sun0.png', rx: 0.72, topY: 38, scale: 0.5 },
         layers: [
           { path: 'bg/b03-2.png', sx: 0.03, baseY: 380, h: 150, sy: 0.05, fillBelow: '#84d6ff' },
-          { path: 'bg/b02-2.png', sx: 0.10, baseY: 235, h: 154, sy: 0.14 },
-          { path: 'bg/b01-2.png', sx: 0.22, baseY: 155, h: 146, sy: 0.24 },
+          { path: 'bg/b02-2.png', sx: 0.10, baseY: 235, h: 154, sy: 0.14, fillBelow: '#ac7c3c' },
+          { path: 'bg/b01-2.png', sx: 0.22, baseY: 155, h: 146, sy: 0.24, fillBelow: '#ad7b39' },
           { path: 'bg/b00-2.png', sx: 0.38, baseY: 60, h: 160, sy: 0.35, fillBelow: '#7a502b' }
         ]
       },
@@ -2186,8 +2189,8 @@ export class GameEngine {
         sun: { path: 'bg/sun0.png', rx: 0.72, topY: 38, scale: 0.5 },
         layers: [
           { path: 'bg/b03-3.png', sx: 0.03, baseY: 380, h: 140, sy: 0.05, fillBelow: '#e9e9c8' },
-          { path: 'bg/b02-3.png', sx: 0.10, baseY: 235, h: 146, sy: 0.14 },
-          { path: 'bg/b01-3.png', sx: 0.22, baseY: 155, h: 154, sy: 0.24 },
+          { path: 'bg/b02-3.png', sx: 0.10, baseY: 235, h: 146, sy: 0.14, fillBelow: '#c4ab78' },
+          { path: 'bg/b01-3.png', sx: 0.22, baseY: 155, h: 154, sy: 0.24, fillBelow: '#dad39f' },
           { path: 'bg/b00-3.png', sx: 0.38, baseY: 60, h: 160, sy: 0.35, fillBelow: '#826e49' }
         ]
       },
@@ -2196,8 +2199,8 @@ export class GameEngine {
         sun: { path: 'bg/sun5.png', rx: 0.65, topY: 36, scale: 0.5 },
         layers: [
           { path: 'bg/b03-4.png', sx: 0.03, baseY: 375, h: 150, sy: 0.05, fillBelow: '#bcf8d9' },
-          { path: 'bg/b02-4.png', sx: 0.10, baseY: 235, h: 154, sy: 0.14 },
-          { path: 'bg/b01-4.png', sx: 0.22, baseY: 155, h: 146, sy: 0.24 },
+          { path: 'bg/b02-4.png', sx: 0.10, baseY: 235, h: 154, sy: 0.14, fillBelow: '#45a32f' },
+          { path: 'bg/b01-4.png', sx: 0.22, baseY: 155, h: 146, sy: 0.24, fillBelow: '#31b253' },
           { path: 'bg/b00-4.png', sx: 0.38, baseY: 60, h: 160, sy: 0.35, fillBelow: '#735e1c' }
         ]
       },
@@ -2205,8 +2208,8 @@ export class GameEngine {
         sky: ['#de60a0', '#e573ad', '#f4a5ce'],
         layers: [
           { path: 'bg/b03-5.png', sx: 0.03, baseY: 380, h: 140, sy: 0.05, fillBelow: '#f4a5ce' },
-          { path: 'bg/b02-5.png', sx: 0.10, baseY: 245, h: 154, sy: 0.12 },
-          { path: 'bg/b01-5.png', sx: 0.20, baseY: 140, h: 146, sy: 0.22 },
+          { path: 'bg/b02-5.png', sx: 0.10, baseY: 245, h: 154, sy: 0.12, fillBelow: '#88c3f0' },
+          { path: 'bg/b01-5.png', sx: 0.20, baseY: 140, h: 146, sy: 0.22, fillBelow: '#94c9f1' },
           { path: 'bg/b00-5.png', sx: 0.35, baseY: 20, h: 160, sy: 0.32, fillBelow: '#55a9e9' }
         ]
       },
@@ -2254,7 +2257,7 @@ export class GameEngine {
         sun: { path: 'bg/sun6.png', rx: 0.65, topY: 40, scale: 0.5 },
         layers: [
           { path: 'bg/b64.png', sx: 0.04, baseY: 300, h: 178, sy: 0.06, fillBelow: '#30a894' },
-          { path: 'bg/b63.png', sx: 0.10, baseY: 220, h: 128, sy: 0.12 },
+          { path: 'bg/b63.png', sx: 0.10, baseY: 220, h: 128, sy: 0.12, fillBelow: '#37916d' },
           { path: 'bg/b62.png', sx: 0.18, baseY: 175, h: 76, sy: 0.20 },
           { path: 'bg/b61.png', sx: 0.28, baseY: 100, h: 138, sy: 0.28 },
           { path: 'bg/b60.png', sx: 0.40, baseY: 50, h: 62, sy: 0.36, fillBelow: '#4a8c52' }
@@ -2265,8 +2268,8 @@ export class GameEngine {
         sun: { path: 'bg/sun7.png', rx: 0.68, topY: 36, scale: 0.5 },
         layers: [
           { path: 'bg/b73.png', sx: 0.04, baseY: 345, h: 110, sy: 0.06, fillBelow: '#6acead' },
-          { path: 'bg/b72.png', sx: 0.12, baseY: 275, h: 70, sy: 0.14 },
-          { path: 'bg/b71.png', sx: 0.22, baseY: 228, h: 52, sy: 0.22 },
+          { path: 'bg/b72.png', sx: 0.12, baseY: 275, h: 70, sy: 0.14, fillBelow: '#bcb19e' },
+          { path: 'bg/b71.png', sx: 0.22, baseY: 228, h: 52, sy: 0.22, fillBelow: '#b9af9b' },
           { path: 'bg/b70.png', sx: 0.34, baseY: 155, h: 78, sy: 0.30, fillBelow: '#12d2c3' }
         ]
       },
@@ -2275,8 +2278,8 @@ export class GameEngine {
         sun: { path: 'bg/sun8.png', rx: 0.72, topY: 34, scale: 0.55 },
         layers: [
           { path: 'bg/b83.png', sx: 0.04, baseY: 330, h: 154, sy: 0.06, fillBelow: '#e5dc8c' },
-          { path: 'bg/b82.png', sx: 0.12, baseY: 235, h: 140, sy: 0.14 },
-          { path: 'bg/b81.png', sx: 0.24, baseY: 135, h: 198, sy: 0.24 },
+          { path: 'bg/b82.png', sx: 0.12, baseY: 235, h: 140, sy: 0.14, fillBelow: '#b59b46' },
+          { path: 'bg/b81.png', sx: 0.24, baseY: 135, h: 198, sy: 0.24, fillBelow: '#734734' },
           { path: 'bg/b80.png', sx: 0.38, baseY: 40, h: 206, sy: 0.34, fillBelow: '#724730' }
         ]
       },
@@ -2285,8 +2288,8 @@ export class GameEngine {
         sun: { path: 'bg/sun8.png', rx: 0.72, topY: 34, scale: 0.5 },
         layers: [
           { path: 'bg/b83-1.png', sx: 0.04, baseY: 330, h: 154, sy: 0.06, fillBelow: '#68c3f4' },
-          { path: 'bg/b82-1.png', sx: 0.12, baseY: 235, h: 134, sy: 0.14 },
-          { path: 'bg/b81-1.png', sx: 0.24, baseY: 135, h: 198, sy: 0.24 },
+          { path: 'bg/b82-1.png', sx: 0.12, baseY: 235, h: 134, sy: 0.14, fillBelow: '#88bfe3' },
+          { path: 'bg/b81-1.png', sx: 0.24, baseY: 135, h: 198, sy: 0.24, fillBelow: '#6892d8' },
           { path: 'bg/b80-1.png', sx: 0.38, baseY: 40, h: 206, sy: 0.34, fillBelow: '#808878' }
         ]
       },
@@ -2294,8 +2297,8 @@ export class GameEngine {
         sky: ['#26adf9', '#4abbf9', '#68c3f4'],
         layers: [
           { path: 'bg/b83-2.png', sx: 0.04, baseY: 330, h: 154, sy: 0.06, fillBelow: '#68c3f4' },
-          { path: 'bg/b82-2.png', sx: 0.12, baseY: 235, h: 134, sy: 0.14 },
-          { path: 'bg/b81-2.png', sx: 0.24, baseY: 135, h: 198, sy: 0.24 },
+          { path: 'bg/b82-2.png', sx: 0.12, baseY: 235, h: 134, sy: 0.14, fillBelow: '#a8bae8' },
+          { path: 'bg/b81-2.png', sx: 0.24, baseY: 135, h: 198, sy: 0.24, fillBelow: '#037851' },
           { path: 'bg/b80-2.png', sx: 0.38, baseY: 35, h: 206, sy: 0.34, fillBelow: '#037042' }
         ]
       },
@@ -2303,8 +2306,8 @@ export class GameEngine {
         sky: ['#7bb5a3', '#73bbc1', '#d3efbd'],
         layers: [
           { path: 'bg/b83-4.png', sx: 0.04, baseY: 270, h: 220, sy: 0.06, fillBelow: '#d3efbd' },
-          { path: 'bg/b82-4.png', sx: 0.12, baseY: 190, h: 226, sy: 0.14 },
-          { path: 'bg/b81-4.png', sx: 0.24, baseY: 115, h: 196, sy: 0.24 },
+          { path: 'bg/b82-4.png', sx: 0.12, baseY: 190, h: 226, sy: 0.14, fillBelow: '#aeb4c8' },
+          { path: 'bg/b81-4.png', sx: 0.24, baseY: 115, h: 196, sy: 0.24, fillBelow: '#f9f9f9' },
           { path: 'bg/b80-4.png', sx: 0.38, baseY: 20, h: 240, sy: 0.32, fillBelow: '#4b443e' }
         ]
       },
@@ -2312,8 +2315,8 @@ export class GameEngine {
         sky: ['#97ece4', '#b3f4f6', '#98ceec'],
         layers: [
           { path: 'bg/b83-5.png', sx: 0.04, baseY: 210, h: 304, sy: 0.06, fillBelow: '#98ceec' },
-          { path: 'bg/b82-5.png', sx: 0.12, baseY: 195, h: 144, sy: 0.14 },
-          { path: 'bg/b81-5.png', sx: 0.24, baseY: 105, h: 218, sy: 0.24 },
+          { path: 'bg/b82-5.png', sx: 0.12, baseY: 195, h: 144, sy: 0.14, fillBelow: '#f7f7f8' },
+          { path: 'bg/b81-5.png', sx: 0.24, baseY: 105, h: 218, sy: 0.24, fillBelow: '#0588d7' },
           { path: 'bg/b80-5.png', sx: 0.38, baseY: 45, h: 96, sy: 0.32, fillBelow: '#0588d7' }
         ]
       },
@@ -2322,8 +2325,8 @@ export class GameEngine {
         sun: { path: 'bg/sun9.png', rx: 0.70, topY: 38, scale: 0.55 },
         layers: [
           { path: 'bg/b93.png', sx: 0.04, baseY: 340, h: 96, sy: 0.06, fillBelow: '#b7d6db' },
-          { path: 'bg/b92.png', sx: 0.12, baseY: 255, h: 118, sy: 0.14 },
-          { path: 'bg/b91.png', sx: 0.24, baseY: 140, h: 198, sy: 0.24 },
+          { path: 'bg/b92.png', sx: 0.12, baseY: 255, h: 118, sy: 0.14, fillBelow: '#3a8e4e' },
+          { path: 'bg/b91.png', sx: 0.24, baseY: 140, h: 198, sy: 0.24, fillBelow: '#4b7350' },
           { path: 'bg/b90.png', sx: 0.38, baseY: 45, h: 176, sy: 0.34, fillBelow: '#725b1c' }
         ]
       },
@@ -2356,7 +2359,7 @@ export class GameEngine {
         sky: ['#cfde63', '#c6e572', '#bfe8f6'],
         layers: [
           { path: 'bg/b112-2.png', sx: 0.04, baseY: 260, h: 236, sy: 0.06, fillBelow: '#bfe8f6' },
-          { path: 'bg/b111-2.png', sx: 0.18, baseY: 155, h: 152, sy: 0.18 },
+          { path: 'bg/b111-2.png', sx: 0.18, baseY: 155, h: 152, sy: 0.18, fillBelow: '#5aaa52' },
           { path: 'bg/b110-2.png', sx: 0.34, baseY: 45, h: 188, sy: 0.30, fillBelow: '#283603' }
         ]
       },
@@ -2388,8 +2391,8 @@ export class GameEngine {
         sun: { path: 'bg/sun160.png', rx: 0.74, topY: 28, scale: 0.65 },
         layers: [
           { path: 'bg/b163.png', sx: 0.03, baseY: 160, h: 416, sy: 0.05, fillBelow: '#e6a0b3' },
-          { path: 'bg/b162.png', sx: 0.10, baseY: 215, h: 154, sy: 0.12 },
-          { path: 'bg/b161.png', sx: 0.20, baseY: 140, h: 146, sy: 0.20 },
+          { path: 'bg/b162.png', sx: 0.10, baseY: 215, h: 154, sy: 0.12, fillBelow: '#de98af' },
+          { path: 'bg/b161.png', sx: 0.20, baseY: 140, h: 146, sy: 0.20, fillBelow: '#98b6d4' },
           { path: 'bg/b160.png', sx: 0.34, baseY: 25, h: 268, sy: 0.30, fillBelow: '#665065' }
         ]
       },
@@ -2408,8 +2411,8 @@ export class GameEngine {
         sun: { path: 'bg/sun18.png', rx: 0.70, topY: 36, scale: 0.6 },
         layers: [
           { path: 'bg/b183.png', sx: 0.03, baseY: 160, h: 416, sy: 0.05, fillBelow: '#ffbcce' },
-          { path: 'bg/b182.png', sx: 0.10, baseY: 215, h: 154, sy: 0.12 },
-          { path: 'bg/b181.png', sx: 0.20, baseY: 140, h: 146, sy: 0.20 },
+          { path: 'bg/b182.png', sx: 0.10, baseY: 215, h: 154, sy: 0.12, fillBelow: '#de9fc1' },
+          { path: 'bg/b181.png', sx: 0.20, baseY: 140, h: 146, sy: 0.20, fillBelow: '#eb9aa1' },
           { path: 'bg/b180.png', sx: 0.34, baseY: 25, h: 268, sy: 0.30, fillBelow: '#472231' }
         ]
       },
@@ -2418,9 +2421,9 @@ export class GameEngine {
         sun: { path: 'bg/sun190.png', rx: 0.72, topY: 38, scale: 0.6 },
         layers: [
           { path: 'bg/b194.png', sx: 0.04, baseY: 325, h: 122, sy: 0.05, fillBelow: '#c73030' },
-          { path: 'bg/b193.png', sx: 0.10, baseY: 295, h: 30, sy: 0.08 },
-          { path: 'bg/b192.png', sx: 0.18, baseY: 235, h: 64, sy: 0.14 },
-          { path: 'bg/b191.png', sx: 0.26, baseY: 185, h: 52, sy: 0.20 },
+          { path: 'bg/b193.png', sx: 0.10, baseY: 295, h: 30, sy: 0.08, fillBelow: '#c73030' },
+          { path: 'bg/b192.png', sx: 0.18, baseY: 235, h: 64, sy: 0.14, fillBelow: '#c72f2f' },
+          { path: 'bg/b191.png', sx: 0.26, baseY: 185, h: 52, sy: 0.20, fillBelow: '#d06f6f' },
           { path: 'bg/b190.png', sx: 0.36, baseY: 60, h: 126, sy: 0.28, fillBelow: '#bf9370' }
         ]
       }
@@ -2478,77 +2481,112 @@ export class GameEngine {
   }
 
   // ==================== VẼ LỚP BẢN ĐỒ CHÍNH (CHUẨN 100% TEA MOBI / TORI) ====================
+  _drawToriBgItemLayer(ctx, toriMap, minLayer, maxLayer) {
+    if (!toriMap || !toriMap.bgItems || toriMap.bgItems.length === 0) return;
+    const isFullDouble = [45, 46, 48, 51, 148].includes(toriMap.id);
+    const isArenaDouble = [52, 103, 112, 113, 115, 117, 118, 119, 120, 121, 125, 129, 130].includes(toriMap.id);
+    const mapW = toriMap.width || 720;
+
+    for (let i = 0; i < toriMap.bgItems.length; i++) {
+      const item = toriMap.bgItems[i];
+      const tpl = BG_ITEM_TEMPLATES[item.id];
+      if (!tpl || tpl.layer < minLayer || tpl.layer > maxLayer) continue;
+      const imgId = tpl.idImage;
+      const rel = `bgItem/${imgId}.png`;
+      const img = assets.tex(rel);
+      if (!img || img.naturalWidth <= 0) continue;
+      const x_db = item.x * 24 + tpl.dx;
+      const y_db = item.y * 24 + tpl.dy;
+      const w = img.naturalWidth * 0.5;
+      const h = img.naturalHeight * 0.5;
+      const wx = x_db;
+      const wy = toriMap.height - y_db - h;
+      this.drawWorldTex(ctx, rel, wx, wy, w, h, false);
+
+      const mirrorCenter = isFullDouble || (isArenaDouble && imgId >= 145 && imgId <= 178 && wx + w <= mapW / 2 + 12);
+      if (mirrorCenter) {
+        const mwx = mapW - (wx + w);
+        if (Math.abs(mwx - wx) > 1) {
+          this.drawWorldTex(ctx, rel, mwx, wy, w, h, true);
+        }
+      }
+    }
+  }
+
   renderMapMainLayer(ctx, mapCfg) {
     const fireFrame = (Math.floor(this.animClock * 10) % 4) + 1;
     const toriMap = this._resolveToriMap(mapCfg);
 
-    // 1. VẼ CẢNH VẬT BACKGROUND ITEM NGUYÊN BẢN (LAYER 1 & 2: NHÀ CỬA, CÂY CỐI, HOA ĐÁ PHÍA SAU)
-    if (toriMap && toriMap.bgItems && toriMap.bgItems.length > 0) {
-      for (let i = 0; i < toriMap.bgItems.length; i++) {
-        const item = toriMap.bgItems[i];
-        const tpl = BG_ITEM_TEMPLATES[item.id];
-        if (!tpl || tpl.layer > 2) continue;
-        const imgId = tpl.idImage;
-        const img = assets.tex(`bgItem/${imgId}.png`);
-        if (!img || img.naturalWidth <= 0) continue;
-        const x_db = item.x * 24 + tpl.dx;
-        const y_db = item.y * 24 + tpl.dy;
-        const w = img.naturalWidth * 0.5;
-        const h = img.naturalHeight * 0.5;
-        const wx = x_db;
-        const wy = toriMap.height - y_db - h;
-        this.drawWorldTex(ctx, `bgItem/${imgId}.png`, wx, wy, w, h);
-      }
-    }
+    // 1. VẼ CẢNH VẬT BACKGROUND ITEM NGUYÊN BẢN (LAYER 1 & 2: NHÀ CỬA, THẦN ĐIỆN, THÁP KARIN, ĐẤU TRƯỜNG)
+    this._drawToriBgItemLayer(ctx, toriMap, 1, 2);
 
-    // 2. VẼ TILE NỀN ĐẤT & MẶT ĐẤT NGUYÊN BẢN TỪ TILESET (KHỚP PIXEL, KHÔNG KẼ HỞ 1PX, CHE KÍN VIỀN 39)
+    // 2. VẼ TILE NỀN ĐẤT & MẶT ĐẤT (Bỏ qua tileID=13 của map trên không Thần Điện/Tháp Karin/Kaio vì tile 13 chỉ là mặt nạ va chạm)
     let hasOfficialTiles = false;
     if (toriMap && toriMap.tiles && toriMap.tiles.length > 0 && toriMap.tileID) {
       hasOfficialTiles = true;
-      const z = this.worldZoom || 1;
-      const tmw = toriMap.tmw;
-      const tmh = toriMap.tmh;
-      const tileID = toriMap.tileID;
-      const mapH = toriMap.height;
-      const camLeft = this.camX - this.vw / (2 * z);
-      const camBot = this.camY - this.vh / (2 * z);
+      if (toriMap.tileID !== 13) {
+        const z = this.worldZoom || 1;
+        const tmw = toriMap.tmw;
+        const tmh = toriMap.tmh;
+        const tileID = toriMap.tileID;
+        const mapH = toriMap.height;
+        const camLeft = this.camX - this.vw / (2 * z);
+        const camBot = this.camY - this.vh / (2 * z);
 
-      const minTileX = Math.max(0, Math.floor((camLeft - 48) / 24));
-      const maxTileX = Math.min(tmw - 1, Math.ceil((camLeft + this.vw / z + 48) / 24));
+        const minTileX = Math.max(0, Math.floor((camLeft - 48) / 24));
+        const maxTileX = Math.min(tmw - 1, Math.ceil((camLeft + this.vw / z + 48) / 24));
 
-      const prevSmooth = ctx.imageSmoothingEnabled;
-      ctx.imageSmoothingEnabled = false;
-      for (let ty = 0; ty < tmh; ty++) {
-        const rowIdx = ty * tmw;
-        const wy = mapH - (ty + 1) * 24;
-        const vy = (wy - camBot) * z;
-        if (vy + 24 * z < -48 || vy > this.vh + 48) continue;
+        // Cột biên (tx=0, tx=tmw-1) & hàng đáy (ty=tmh-1) chứa gạch đánh dấu va chạm đơn sắc (14_6 xanh lá, 15_6/7, 22_17 đen...): thay bằng gạch lân cận hoặc bỏ qua
+        const BORDER_SENTINEL_TILES = {
+          14: [6],
+          15: [6, 7],
+          22: [17],
+          23: [20],
+          26: [6],
+          28: [34],
+          29: [37],
+          30: [28],
+          31: [30],
+          32: [33],
+        };
+        const sentinels = BORDER_SENTINEL_TILES[tileID] || [];
+        const isEdgeCell = (tx, ty) => tx === 0 || tx === tmw - 1 || ty === tmh - 1;
+        const isOpaqueSentinel = (val, tx, ty) => val === 39 || (isEdgeCell(tx, ty) && sentinels.includes(val));
 
-        const py0 = Math.floor(this.vh - vy - 24 * z);
-        const py1 = Math.ceil(this.vh - vy);
-        const ph = Math.max(1, py1 - py0);
+        const prevSmooth = ctx.imageSmoothingEnabled;
+        ctx.imageSmoothingEnabled = false;
+        for (let ty = 0; ty < tmh; ty++) {
+          const rowIdx = ty * tmw;
+          const wy = mapH - (ty + 1) * 24;
+          const vy = (wy - camBot) * z;
+          if (vy + 24 * z < -48 || vy > this.vh + 48) continue;
 
-        for (let tx = minTileX; tx <= maxTileX; tx++) {
-          let tVal = toriMap.tiles[rowIdx + tx];
-          if (tVal === 39 || (ty === tmh - 1 && tVal <= 0)) {
-            const srcTy = (ty === tmh - 1 && ty > 0) ? tmh - 2 : ty;
-            const srcTx = tx === 0 && tmw > 1 ? 1 : (tx === tmw - 1 && tmw > 1 ? tmw - 2 : tx);
-            const neighbor = toriMap.tiles[srcTy * tmw + srcTx];
-            if (neighbor > 0 && neighbor !== 39) tVal = neighbor;
+          const py0 = Math.floor(this.vh - vy - 24 * z);
+          const py1 = Math.ceil(this.vh - vy);
+          const ph = Math.max(1, py1 - py0);
+
+          for (let tx = minTileX; tx <= maxTileX; tx++) {
+            let tVal = toriMap.tiles[rowIdx + tx];
+            if (isOpaqueSentinel(tVal, tx, ty) || (ty === tmh - 1 && tVal <= 0)) {
+              const srcTy = (ty === tmh - 1 && ty > 0) ? tmh - 2 : ty;
+              const srcTx = tx === 0 && tmw > 1 ? 1 : (tx === tmw - 1 && tmw > 1 ? tmw - 2 : tx);
+              const neighbor = toriMap.tiles[srcTy * tmw + srcTx];
+              tVal = (neighbor > 0 && !isOpaqueSentinel(neighbor, srcTx, srcTy)) ? neighbor : 0;
+            }
+            if (tVal <= 0 || tVal === 39) continue;
+
+            const tileImg = assets.tex(`tile/${tileID}_${tVal}.png`);
+            if (!tileImg || tileImg.naturalWidth <= 0) continue;
+
+            const wx = tx * 24;
+            const px0 = Math.floor((wx - camLeft) * z);
+            const px1 = Math.ceil((wx + 24 - camLeft) * z);
+            const pw = Math.max(1, px1 - px0);
+            ctx.drawImage(tileImg, px0, py0, pw, ph);
           }
-          if (tVal <= 0 || tVal === 39) continue;
-
-          const tileImg = assets.tex(`tile/${tileID}_${tVal}.png`);
-          if (!tileImg || tileImg.naturalWidth <= 0) continue;
-
-          const wx = tx * 24;
-          const px0 = Math.floor((wx - camLeft) * z);
-          const px1 = Math.ceil((wx + 24 - camLeft) * z);
-          const pw = Math.max(1, px1 - px0);
-          ctx.drawImage(tileImg, px0, py0, pw, ph);
         }
+        ctx.imageSmoothingEnabled = prevSmooth;
       }
-      ctx.imageSmoothingEnabled = prevSmooth;
     }
 
     // Fallback nền đất mượt mà NẾU bản đồ không có tileset chính thức từ TORI
@@ -2601,23 +2639,7 @@ export class GameEngine {
     const toriMap = this._resolveToriMap(mapCfg);
 
     // VẼ CẢNH VẬT TIỀN CẢNH (LAYER 3 & 4: BỤI CỎ, HOA TRẮNG, CÂY PHÍA TRƯỚC NHÂN VẬT)
-    if (toriMap && toriMap.bgItems && toriMap.bgItems.length > 0) {
-      for (let i = 0; i < toriMap.bgItems.length; i++) {
-        const item = toriMap.bgItems[i];
-        const tpl = BG_ITEM_TEMPLATES[item.id];
-        if (!tpl || tpl.layer < 3) continue;
-        const imgId = tpl.idImage;
-        const img = assets.tex(`bgItem/${imgId}.png`);
-        if (!img || img.naturalWidth <= 0) continue;
-        const x_db = item.x * 24 + tpl.dx;
-        const y_db = item.y * 24 + tpl.dy;
-        const w = img.naturalWidth * 0.5;
-        const h = img.naturalHeight * 0.5;
-        const wx = x_db;
-        const wy = toriMap.height - y_db - h;
-        this.drawWorldTex(ctx, `bgItem/${imgId}.png`, wx, wy, w, h);
-      }
-    }
+    this._drawToriBgItemLayer(ctx, toriMap, 3, 4);
 
     // Hiệu ứng ánh sáng nhẹ
     if (mapCfg.id === 0 || mapCfg.id === 1 || (toriMap && (toriMap.id === 0 || toriMap.id === 21))) {
@@ -2642,23 +2664,26 @@ export class GameEngine {
           const pulse = 0.55 + Math.sin(this.animClock * 5) * 0.2;
           ctx.save();
           ctx.globalAlpha = pulse;
-          this.hud.fillRectGdx(ctx, gv.vx - 26, gv.vy - 2, 52, 8, '#e0f2fe', '#38bdf8', 1.5);
+          this.hud.fillRectGdx(ctx, gv.vx - 19, gv.vy - 1, 38, 6, '#e0f2fe', '#38bdf8', 1.2);
           ctx.restore();
         }
       }
 
-      // CHỈ hiện bảng tên khu vực khi nhân vật đứng trong vùng cửa / mép map (đúng hệt ManHinhNhaGohan dòng 469 & ManHinhLangAru dòng 414!)
+      // CHỈ hiện bảng tên khu vực khi nhân vật đứng trong vùng cửa / mép map
       const inRange = p.x >= wp.showRangeX[0] && p.x <= wp.showRangeX[1];
       if (!inRange) continue;
 
       const sr = wp.signRect;
       const { vx, vy } = this.worldToView(sr.x, sr.y);
-      if (vx + sr.w < -20 || vx > this.vw + 20) continue;
+      const signW = Math.max(96, Math.round(wp.label.length * 7.6 + 22));
+      const signH = 26;
+      const rawCenterX = vx + (sr.w || 120) / 2;
+      const signX = Math.max(8, Math.min(this.vw - signW - 8, Math.round(rawCenterX - signW / 2)));
+      if (signX + signW < -20 || signX > this.vw + 20) continue;
 
-      // Đúng chuẩn: nền đen bán trong suốt rgba(0,0,0,0.5) 230x60 + chữ trắng viền mảnh chính giữa!
-      this.hud.fillRectGdx(ctx, vx, vy, sr.w, sr.h, 'rgba(0, 0, 0, 0.52)', null);
-      this.hud.drawText(ctx, wp.label, vx + sr.w / 2, vy + 24, {
-        size: 15,
+      this.hud.fillRectGdx(ctx, signX, vy, signW, signH, 'rgba(0, 0, 0, 0.56)', null);
+      this.hud.drawText(ctx, wp.label, signX + signW / 2, vy + 18, {
+        size: 12.5,
         color: '#ffffff',
         stroke: '#3f3f46',
         strokeWidth: 2,
@@ -2672,7 +2697,7 @@ export class GameEngine {
     const mapCfg = MAPS_CONFIG[this.currentMapId] || MAPS_CONFIG[0];
     const z = this.worldZoom || 1;
     const camLeft = this.camX - this.vw / (2 * z);
-    const bob = Math.floor(this.animClock * 3) % 2 === 0 ? 0 : -1.2;
+    const bob = Math.floor(this.animClock * 3) % 2 === 0 ? 0 : -0.7;
     const quest = STORY_QUESTS.find((q) => q.id === this.player.questId);
     const curStep = quest ? quest.steps[this.player.questStep || 0] : null;
 
@@ -2686,58 +2711,61 @@ export class GameEngine {
       // Frustum Culling cho NPC nằm ngoài tầm nhìn Camera
       if (npc.x < camLeft - 180 || npc.x > camLeft + this.vw / z + 180) continue;
 
-      let headTopY = npc.y + 72;
+      let headTopY = npc.y + 42;
 
       if (npc.kind === 'senzu_tree') {
         if (!hasBgTree) {
           const lv = Math.min(10, Math.max(1, this.player.senzuCount || 5));
           const treePath = `nhanvat/npc/dau_traidat/caydau${lv}.png`;
           const img = assets.tex(treePath);
-          const tw = img ? img.naturalWidth * 0.55 : 78;
-          const th = img ? img.naturalHeight * 0.55 : 108;
+          const tw = img ? img.naturalWidth * 0.36 : 50;
+          const th = img ? img.naturalHeight * 0.36 : 70;
           this.drawWorldTex(ctx, treePath, npc.x - tw / 2, npc.y, tw, th);
-          headTopY = npc.y + th + 6;
+          headTopY = npc.y + th + 4;
         } else {
-          headTopY = npc.y + 112;
+          headTopY = npc.y + 72;
         }
       } else if (npc.kind === 'spaceship') {
         const img = assets.tex(npc.tex);
-        const iw = img ? img.naturalWidth * 1.45 : 96;
-        const ih = img ? img.naturalHeight * 1.45 : 82;
+        const iw = img ? img.naturalWidth * 0.90 : 62;
+        const ih = img ? img.naturalHeight * 0.90 : 54;
         this.drawWorldTex(ctx, npc.tex, npc.x - iw / 2, npc.y, iw, ih);
-        headTopY = npc.y + ih + 8;
+        headTopY = npc.y + ih + 5;
       } else if (npc.kind === 'sprite') {
         const img = assets.tex(npc.tex);
-        const sc = npc.scale || 0.55;
-        const iw = img ? img.naturalWidth * sc : 64;
-        const ih = img ? img.naturalHeight * sc : 82;
+        const sc = npc.scale || 0.29;
+        const iw = img ? img.naturalWidth * sc : 36;
+        const ih = img ? img.naturalHeight * sc : 44;
         const flipNpc = this.player.x > npc.x;
         this.drawWorldTex(ctx, npc.tex, npc.x - iw / 2, npc.y + bob * 0.5, iw, ih, flipNpc);
-        headTopY = npc.y + ih + 6;
+        headTopY = npc.y + ih + 4;
       } else if (npc.kind === 'chest') {
         if (!hasBgChest) {
           const img = assets.tex(npc.tex);
-          const iw = img ? img.naturalWidth * 0.55 : 42;
-          const ih = img ? img.naturalHeight * 0.55 : 38;
+          const iw = img ? img.naturalWidth * 0.36 : 34;
+          const ih = img ? img.naturalHeight * 0.36 : 24;
           this.drawWorldTex(ctx, npc.tex, npc.x - iw / 2, npc.y, iw, ih);
-          headTopY = npc.y + ih + 8;
+          headTopY = npc.y + ih + 5;
         } else {
-          headTopY = npc.y + 40;
+          headTopY = npc.y + 28;
         }
       } else if (npc.kind === 'meat') {
         const img = assets.tex(npc.tex);
-        const iw = img ? img.naturalWidth * 0.95 : 32;
-        const ih = img ? img.naturalHeight * 0.95 : 24;
+        const iw = img ? img.naturalWidth * 0.62 : 20;
+        const ih = img ? img.naturalHeight * 0.62 : 15;
         this.drawWorldTex(ctx, npc.tex, npc.x - iw / 2, npc.y, iw, ih);
-        headTopY = npc.y + ih + 8;
+        headTopY = npc.y + ih + 5;
       } else if (npc.kind === 'modular') {
         const off = NPC_OFFSETS[npc.folder] || { chanX: 0, chanY: 0, thanX: 0, thanY: 0, dauX: 0, dauY: -18, extraThanY: 0 };
-        const chanImg = assets.tex(`nhanvat/npc/${npc.folder}/chan.png`);
-        const thanImg = assets.tex(`nhanvat/npc/${npc.folder}/than.png`);
-        const dauImg = assets.tex(`nhanvat/npc/${npc.folder}/dau.png`);
+        const chanPath = `nhanvat/npc/${npc.folder}/chan.png`;
+        const thanPath = `nhanvat/npc/${npc.folder}/than.png`;
+        const dauPath = `nhanvat/npc/${npc.folder}/dau.png`;
+        const chanImg = assets.tex(chanPath);
+        const thanImg = assets.tex(thanPath);
+        const dauImg = assets.tex(dauPath);
 
         if (chanImg && thanImg && dauImg) {
-          const s = 0.5;
+          const s = npc.scale || 0.29;
           const cw = chanImg.naturalWidth * s;
           const ch = chanImg.naturalHeight * s;
           const tw = thanImg.naturalWidth * s;
@@ -2745,19 +2773,39 @@ export class GameEngine {
           const dw = dauImg.naturalWidth * s;
           const dh = dauImg.naturalHeight * s;
 
-          const chanY = npc.y + off.chanY;
-          const thanY = npc.y + ch + bob - 10.2 + off.thanY + (off.extraThanY || 0);
-          const dauY = npc.y + ch + bob + th + off.dauY;
+          if (off.mode === 'tori') {
+            const u = s * 4;
+            const lx = npc.x + (-9 + off.l[0]) * u;
+            const ly = npc.y + ((off.legAnchorY || 12) - off.l[1]) * u - ch;
+            const bx = npc.x + (-9 + off.b[0]) * u;
+            const by = npc.y + (18 - off.b[1]) * u - th + bob;
+            const hx = npc.x + (-9 + off.h[0]) * u;
+            const hy = npc.y + ((off.headAnchorY || 34) - off.h[1]) * u - dh + bob;
+            this.drawWorldTex(ctx, chanPath, lx, ly, cw, ch);
+            if (off.order === 'body_top') {
+              this.drawWorldTex(ctx, dauPath, hx, hy, dw, dh);
+              this.drawWorldTex(ctx, thanPath, bx, by, tw, th);
+            } else {
+              this.drawWorldTex(ctx, thanPath, bx, by, tw, th);
+              this.drawWorldTex(ctx, dauPath, hx, hy, dw, dh);
+            }
+            headTopY = Math.max(hy + dh, by + th) + 4;
+          } else {
+            const sr = s / 0.5;
+            const chanY = npc.y + off.chanY * sr;
+            const thanY = npc.y + ch + bob + (-10.2 + off.thanY + (off.extraThanY || 0)) * sr;
+            const dauY = npc.y + ch + bob + th + off.dauY * sr;
 
-          this.drawWorldTex(ctx, `nhanvat/npc/${npc.folder}/chan.png`, npc.x - cw / 2 + off.chanX, chanY, cw, ch);
-          this.drawWorldTex(ctx, `nhanvat/npc/${npc.folder}/dau.png`, npc.x - dw / 2 + off.dauX, dauY, dw, dh);
-          this.drawWorldTex(ctx, `nhanvat/npc/${npc.folder}/than.png`, npc.x - tw / 2 + off.thanX, thanY, tw, th);
-          headTopY = dauY + dh + 6;
+            this.drawWorldTex(ctx, chanPath, npc.x - cw / 2 + off.chanX * sr, chanY, cw, ch);
+            this.drawWorldTex(ctx, dauPath, npc.x - dw / 2 + off.dauX * sr, dauY, dw, dh);
+            this.drawWorldTex(ctx, thanPath, npc.x - tw / 2 + off.thanX * sr, thanY, tw, th);
+            headTopY = dauY + dh + 4;
+          }
         }
       }
 
       const { vx, vy } = this.worldToView(npc.x, headTopY);
-      this.hud.drawText(ctx, npc.name, vx, vy, { size: 11.5, color: '#fde047', align: 'center' });
+      this.hud.drawText(ctx, npc.name, vx, vy, { size: 11, color: '#fde047', align: 'center' });
 
       // Hiển thị dấu chấm hỏi nhiệm vụ ngay trên NPC cần tương tác của bước hiện tại!
       const isNpcQuestTarget = curStep && (
@@ -2797,9 +2845,9 @@ export class GameEngine {
 
       if ((m.socolaTimer || 0) > 0) {
         // Đang bị Biến Sôcôla (DataNRO #18) -> Vẽ thanh Sôcôla 4133.png nảy nhẹ trên mặt đất!
-        const bobChoc = Math.abs(Math.sin(this.animClock * 6)) * 6;
-        this.drawWorldTex(ctx, 'vatpham/datanro/4133.png', m.x - 22, m.y + bobChoc, 44, 44);
-        topOffset = 52;
+        const bobChoc = Math.abs(Math.sin(this.animClock * 6)) * 4;
+        this.drawWorldTex(ctx, 'vatpham/datanro/4133.png', m.x - 14, m.y + bobChoc, 28, 28);
+        topOffset = 34;
       } else if (m.renderType === 'dummy') {
         const texPath = m.hurtTimer > 0 ? m.hitTex : m.idleTex;
         const img = assets.tex(texPath);
@@ -2807,7 +2855,7 @@ export class GameEngine {
           const w = img.naturalWidth * m.scale;
           const h = img.naturalHeight * m.scale;
           this.drawWorldTex(ctx, texPath, m.x - w / 2, m.y, w, h, false);
-          topOffset = h + 6;
+          topOffset = h + 4;
         }
       } else if (m.renderType === 'frames' && m.frames) {
         if (m.isBoss && m.auraColor) {
@@ -2816,7 +2864,7 @@ export class GameEngine {
             : ['Small982.png', 'Small983.png', 'Small984.png', 'Small985.png'];
           const auraFolder = m.auraColor === 'tim' ? 'tím' : 'xanh nhạt';
           const af = auraFrames[Math.floor(this.animClock * 10) % auraFrames.length];
-          this.drawWorldTex(ctx, `hieuung/hieuunggame/aura/${auraFolder}/${af}`, m.x - 54, m.y - 6, 108, 120);
+          this.drawWorldTex(ctx, `hieuung/hieuunggame/aura/${auraFolder}/${af}`, m.x - 33, m.y - 4, 66, 74);
         }
         const fIdx = Math.floor(this.animClock * 7 + i) % m.frames.length;
         const fPath = m.frames[fIdx];
@@ -2825,7 +2873,7 @@ export class GameEngine {
           const w = img.naturalWidth * m.scale;
           const h = img.naturalHeight * m.scale;
           this.drawWorldTex(ctx, fPath, m.x - w / 2, m.y, w, h, flipX);
-          topOffset = h + 6;
+          topOffset = h + 4;
         }
       } else if (m.renderType === 'sheet_vertical' && m.sheet) {
         const img = assets.tex(m.sheet);
@@ -2844,7 +2892,7 @@ export class GameEngine {
           } else {
             ctx.drawImage(img, 0, fIdx * fh, img.naturalWidth, fh, vx - dw / 2, cy, dw, dh);
           }
-          topOffset = m.drawH + 6;
+          topOffset = m.drawH + 4;
         }
       } else if (m.renderType === 'caitrang' && m.caitrangKey) {
         if (m.isBoss) {
@@ -2853,7 +2901,7 @@ export class GameEngine {
             : ['Small982.png', 'Small983.png', 'Small984.png', 'Small985.png'];
           const auraFolder = m.auraColor === 'tim' ? 'tím' : 'xanh nhạt';
           const af = auraFrames[Math.floor(this.animClock * 10) % auraFrames.length];
-          this.drawWorldTex(ctx, `hieuung/hieuunggame/aura/${auraFolder}/${af}`, m.x - 48, m.y - 6, 96, 108);
+          this.drawWorldTex(ctx, `hieuung/hieuunggame/aura/${auraFolder}/${af}`, m.x - 29, m.y - 4, 58, 66);
         }
         topOffset = this.drawModularCharacter(ctx, {
           wx: m.x,
@@ -2862,7 +2910,7 @@ export class GameEngine {
           state: m.caitrangKey === 'khi_7' ? 'DUNG_YEN' : (m.stunTimer > 0 ? 'DUNG_YEN' : 'DI_CHUYEN'),
           runFrame: Math.floor(this.animClock * 9 + i) % 5,
           caitrangKey: m.caitrangKey,
-          scale: m.scale || 0.6
+          scale: m.scale || 0.35
         });
       }
 
@@ -2874,18 +2922,18 @@ export class GameEngine {
       if ((m.bindTimer || 0) > 0) {
         ctx.save();
         ctx.strokeStyle = '#facc15';
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.ellipse(vx, this.vh - vy - 28 * z, 32 * z, 12 * z, 0, 0, Math.PI * 2);
+        ctx.ellipse(vx, this.vh - vy - 18 * z, 22 * z, 8 * z, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
       if ((m.sleepTimer || 0) > 0) {
-        this.hud.drawText(ctx, '💤 Zzz', vx, vy + (topOffset + 18) * z, { size: 11, color: '#e879f9', align: 'center' });
+        this.hud.drawText(ctx, '💤 Zzz', vx, vy + (topOffset + 12) * z, { size: 10.5, color: '#e879f9', align: 'center' });
       }
 
-      const barW = m.isBoss ? 76 : 46;
-      const barH = m.isBoss ? 7 : 5;
+      const barW = m.isBoss ? 58 : 38;
+      const barH = m.isBoss ? 6 : 4;
       const hpRatio = m.maxHp > 0 ? Math.max(0, m.hp / m.maxHp) : 0;
       const headY = vy + topOffset * z;
 
@@ -2894,14 +2942,14 @@ export class GameEngine {
 
       if (m.isBoss || m.renderType === 'dummy' || this.selectedTarget === m) {
         this.hud.drawText(ctx, m.name, vx, headY + barH + 5, {
-          size: m.isBoss ? 11.5 : 10,
+          size: m.isBoss ? 11 : 10,
           color: m.isBoss ? '#fca5a5' : '#ffffff',
           align: 'center'
         });
       }
 
       if (this.selectedTarget === m) {
-        this.hud.drawTex(ctx, 'hud/giaodientrong/clicknpc.png', vx - 10, headY + barH + 18 + Math.sin(this.animClock * 8) * 3, 20, 20);
+        this.hud.drawTex(ctx, 'hud/giaodientrong/clicknpc.png', vx - 8, headY + barH + 15 + Math.sin(this.animClock * 8) * 2.5, 16, 16);
       }
     }
   }
@@ -2912,13 +2960,13 @@ export class GameEngine {
     if (!sa) return;
     const isOpen = sa.phase === 'landing' && sa.y <= sa.targetY + 2;
     const podTex = isOpen ? 'vatpham/taubay/myTexture2dmaybay4b.png' : 'vatpham/taubay/myTexture2dmaybay4a.png';
-    const podW = isOpen ? 96 : 72;
-    const podH = 72;
+    const podW = isOpen ? 60 : 46;
+    const podH = 46;
 
     if (!isOpen) {
       // Vệt lửa phản lực bên dưới tàu vũ trụ
       const fireF = (Math.floor(this.animClock * 16) % 4) + 1;
-      this.drawWorldTex(ctx, `hieuung/hieuungmap/lua${fireF}.png`, sa.x - 18, sa.y - 26, 36, 40);
+      this.drawWorldTex(ctx, `hieuung/hieuungmap/lua${fireF}.png`, sa.x - 12, sa.y - 16, 24, 26);
     }
     this.drawWorldTex(ctx, podTex, sa.x - podW / 2, sa.y, podW, podH);
     if (isOpen) {
@@ -3077,9 +3125,9 @@ export class GameEngine {
     const dw = dauImg.naturalWidth * scale;
     const dh = dauImg.naturalHeight * scale;
 
-    const bob = state === 'DUNG_YEN' ? (Math.floor(this.animClock * 3.5) % 2 === 0 ? 0 : -1.0) : 0;
     const dirSign = dir >= 0 ? 1 : -1;
     const scaleRatio = scale / 0.5;
+    const bob = state === 'DUNG_YEN' ? (Math.floor(this.animClock * 3.5) % 2 === 0 ? 0 : -1.0 * scaleRatio) : 0;
 
     const chanY = wy + off.chanY * scaleRatio;
     const thanY = wy + ch + bob - 10.2 * scaleRatio + off.thanY * scaleRatio;
@@ -3105,13 +3153,13 @@ export class GameEngine {
     if (p.equipped.aura || p.tempTransformKey || p.isFused) {
       const auraFrames = ['Small975.png', 'Small977.png', 'Small978.png', 'Small986.png'];
       const af = auraFrames[Math.floor(this.animClock * 12) % auraFrames.length];
-      this.drawWorldTex(ctx, `hieuung/hieuunggame/aura/tím/${af}`, p.x - 42, p.y - 6, 84, 96);
+      this.drawWorldTex(ctx, `hieuung/hieuunggame/aura/tím/${af}`, p.x - 25, p.y - 4, 50, 58);
     }
 
     // 2. Vẽ hiệu ứng Gồng KI Tái Tạo Năng Lượng (ttnl1..4.png)
     if (p.isCharging) {
       const tf = (Math.floor(this.animClock * 12) % 4) + 1;
-      this.drawWorldTex(ctx, `hieuung/hieuunggame/bien_khi/ttnl${tf}.png`, p.x - 48, p.y - 8, 96, 104);
+      this.drawWorldTex(ctx, `hieuung/hieuunggame/bien_khi/ttnl${tf}.png`, p.x - 28, p.y - 5, 56, 62);
     }
 
     // 3. Vẽ Ván Bay (Cân Đẩu Vân / Phượng Hoàng Lửa) hoặc luồng khí bay aura_bay
@@ -3119,11 +3167,11 @@ export class GameEngine {
       const vbItem = p.equipped.vanbay ? ITEM_CATALOG[p.equipped.vanbay.id] : null;
       const fIdx = (Math.floor(this.animClock * 10) % 4) + 1;
       if (vbItem && vbItem.vanbayKey === 'candauvan') {
-        this.drawWorldTex(ctx, `vatpham/vanbay/candauvan/candauvan${fIdx}.png`, p.x - 38, p.y - 14, 76, 36, p.dir < 0);
+        this.drawWorldTex(ctx, `vatpham/vanbay/candauvan/candauvan${fIdx}.png`, p.x - 23, p.y - 8, 46, 22, p.dir < 0);
       } else if (vbItem && vbItem.vanbayKey === 'phuong_hoang_lua') {
-        this.drawWorldTex(ctx, `vatpham/vanbay/phuong_hoang_lua/phuong_hoang_lua${fIdx}.png`, p.x - 56, p.y - 26, 112, 68, p.dir < 0);
+        this.drawWorldTex(ctx, `vatpham/vanbay/phuong_hoang_lua/phuong_hoang_lua${fIdx}.png`, p.x - 33, p.y - 16, 66, 40, p.dir < 0);
       } else {
-        this.drawWorldTex(ctx, `hieuung/hieuunggame/aura_bay/${fIdx}.png`, p.x - 36, p.y - 8, 72, 48, p.dir < 0);
+        this.drawWorldTex(ctx, `hieuung/hieuunggame/aura_bay/${fIdx}.png`, p.x - 22, p.y - 5, 44, 29, p.dir < 0);
       }
     }
 
@@ -3132,11 +3180,11 @@ export class GameEngine {
       const dlDef = ITEM_CATALOG[p.equipped.deolung.id];
       if (dlDef && dlDef.deolungKey) {
         const fIdx = (Math.floor(this.animClock * 6) % (dlDef.frames || 1)) + 1;
-        this.drawWorldTex(ctx, `vatpham/vatphamgame/deo_lung/${dlDef.deolungKey}/${fIdx}.png`, p.x - 28, p.y + 12, 56, 56, p.dir < 0);
+        this.drawWorldTex(ctx, `vatpham/vatphamgame/deo_lung/${dlDef.deolungKey}/${fIdx}.png`, p.x - 17, p.y + 7, 34, 34, p.dir < 0);
       }
     }
 
-    // 5. Vẽ Nhân Vật Modular (Mặc định set_cam võ phục truyền thống, không bao giờ để nhân vật cởi trần)
+    // 5. Vẽ Nhân Vật Modular (Mặc định set_cam võ phục truyền thống, tỉ lệ 0.29 chuẩn 1:1 với bản đồ TORI)
     const aoSet = p.equipped?.ao ? (ITEM_CATALOG[p.equipped.ao.id]?.setVisual || 'set_cam') : 'set_cam';
     const quanSet = p.equipped?.quan ? (ITEM_CATALOG[p.equipped.quan.id]?.setVisual || 'set_cam') : 'set_cam';
     const activeCt = p.tempTransformKey
@@ -3156,7 +3204,7 @@ export class GameEngine {
       caitrangKey: activeCt,
       attackTimer: p.attackAnimTimer,
       attackFrame: p.attackFrame,
-      scale: 0.5
+      scale: 0.29
     });
 
     // 6. Khiên Năng Lượng nếu đang bật
@@ -3166,9 +3214,9 @@ export class GameEngine {
       ctx.save();
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
       ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
-      ctx.lineWidth = 2.5 * z;
+      ctx.lineWidth = 2 * z;
       ctx.beginPath();
-      ctx.arc(vx, this.vh - (vy + 34 * z), 42 * z, 0, Math.PI * 2);
+      ctx.arc(vx, this.vh - (vy + 20 * z), 26 * z, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
@@ -3177,7 +3225,7 @@ export class GameEngine {
     // 7. Tên nhân vật & Bong bóng Chat trên đầu
     const headTop = vy + topH * z;
     this.hud.drawText(ctx, p.isFused ? `[Hợp Thể] ${p.name}` : p.name, vx, headTop, {
-      size: 11.5, color: '#86efac', align: 'center'
+      size: 11, color: '#86efac', align: 'center'
     });
 
     if (p.chatBubble) {
@@ -3197,8 +3245,8 @@ export class GameEngine {
     const path = `vatpham/vatphamgame/pet/${def.petKey}/${fName}.png`;
     const img = assets.tex(path);
     if (!img) return;
-    const w = img.naturalWidth * 0.55;
-    const h = img.naturalHeight * 0.55;
+    const w = img.naturalWidth * 0.34;
+    const h = img.naturalHeight * 0.34;
     this.drawWorldTex(ctx, path, this.petFollower.x - w / 2, this.petFollower.y, w, h, this.petFollower.dir > 0);
   }
 
@@ -3216,7 +3264,7 @@ export class GameEngine {
       charIdx: 1,
       aoSet: 'set_cam',
       quanSet: 'set_cam',
-      scale: 0.42
+      scale: 0.27
     });
     const { vx, vy } = this.worldToView(d.x, d.y);
     this.hud.drawText(ctx, d.name, vx, vy + topH * z, { size: 10, color: '#67e8f9', align: 'center' });
@@ -3226,13 +3274,13 @@ export class GameEngine {
   renderGroundDropsAndMarkers(ctx) {
     if (this.clickMarker) {
       const f = (Math.floor(this.clickMarker.timer * 14) % 4) + 1;
-      this.drawWorldTex(ctx, `hieuung/hieuunggame/click_di_chuyen/${f}.png`, this.clickMarker.x - 16, this.clickMarker.y - 8, 32, 24);
+      this.drawWorldTex(ctx, `hieuung/hieuunggame/click_di_chuyen/${f}.png`, this.clickMarker.x - 11, this.clickMarker.y - 5, 22, 16);
     }
 
     for (let i = 0; i < this.groundDrops.length; i++) {
       const d = this.groundDrops[i];
-      const bob = Math.abs(Math.sin(this.animClock * 5 + i)) * 6;
-      this.drawWorldTex(ctx, d.icon, d.x - 13, d.y + bob, 26, 26);
+      const bob = Math.abs(Math.sin(this.animClock * 5 + i)) * 4;
+      this.drawWorldTex(ctx, d.icon, d.x - 10, d.y + bob, 20, 20);
     }
   }
 
@@ -3249,7 +3297,7 @@ export class GameEngine {
         const scy = this.vh - startV.vy;
         ctx.save();
         ctx.strokeStyle = pr.color;
-        ctx.lineWidth = 22 * z;
+        ctx.lineWidth = 14 * z;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(startV.vx, scy);
@@ -3257,7 +3305,7 @@ export class GameEngine {
         ctx.stroke();
 
         ctx.strokeStyle = pr.core;
-        ctx.lineWidth = 10 * z;
+        ctx.lineWidth = 6 * z;
         ctx.beginPath();
         ctx.moveTo(startV.vx, scy);
         ctx.lineTo(vx, cy);
@@ -3272,7 +3320,7 @@ export class GameEngine {
           ctx.save();
           ctx.translate(vx, cy);
           if (pr.vx < 0) ctx.scale(-1, 1);
-          ctx.drawImage(headImg, 0, fIdx * fh, headImg.naturalWidth, fh, -30 * z, -28 * z, 60 * z, 56 * z);
+          ctx.drawImage(headImg, 0, fIdx * fh, headImg.naturalWidth, fh, -18 * z, -17 * z, 36 * z, 34 * z);
           ctx.restore();
         }
         const origImg = assets.tex('hieuung/hieuungkynang/e_2.png');
@@ -3282,18 +3330,18 @@ export class GameEngine {
           ctx.save();
           ctx.translate(startV.vx, scy);
           if (pr.vx < 0) ctx.scale(-1, 1);
-          ctx.drawImage(origImg, 0, fIdx * fh, origImg.naturalWidth, fh, -26 * z, -26 * z, 52 * z, 52 * z);
+          ctx.drawImage(origImg, 0, fIdx * fh, origImg.naturalWidth, fh, -16 * z, -16 * z, 32 * z, 32 * z);
           ctx.restore();
         }
       } else if (pr.kind === 'orb') {
         ctx.save();
-        const grad = ctx.createRadialGradient(vx, cy, 8 * z, vx, cy, 48 * z);
+        const grad = ctx.createRadialGradient(vx, cy, 5 * z, vx, cy, 30 * z);
         grad.addColorStop(0, '#ffffff');
         grad.addColorStop(0.45, pr.color);
         grad.addColorStop(1, 'rgba(37, 99, 235, 0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.arc(vx, cy, 48 * z, 0, Math.PI * 2);
+        ctx.arc(vx, cy, 30 * z, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
@@ -3307,11 +3355,11 @@ export class GameEngine {
         if (sparkImg) {
           const fh = sparkImg.naturalHeight / 4;
           const { vx, vy } = this.worldToView(ef.x, ef.y);
-          ctx.drawImage(sparkImg, 0, 2 * fh, sparkImg.naturalWidth, fh, vx - 22 * z, this.vh - vy - 22 * z, 44 * z, 44 * z);
+          ctx.drawImage(sparkImg, 0, 2 * fh, sparkImg.naturalWidth, fh, vx - 14 * z, this.vh - vy - 14 * z, 28 * z, 28 * z);
         }
       } else if (ef.type === 'Explosion') {
         const ratio = ef.timer / ef.duration;
-        const size = (ef.big ? 135 : 74) * (0.65 + ratio * 0.55);
+        const size = (ef.big ? 86 : 48) * (0.65 + ratio * 0.55);
         const bomTex = ratio < 0.5 ? 'hieuung/hieuunggame/bien_khi/bom1.png' : 'hieuung/hieuunggame/bien_khi/bom2.png';
         ctx.save();
         ctx.globalAlpha = Math.max(0, 1 - ratio * 0.85);
@@ -3319,7 +3367,7 @@ export class GameEngine {
         ctx.restore();
       } else if (ef.type === 'Tele') {
         const f = Math.min(3, Math.floor((ef.timer / ef.duration) * 3) + 1);
-        this.drawWorldTex(ctx, `hieuung/hieuunggame/bien_mat/${f}.png`, ef.x - 24, ef.y, 48, 64);
+        this.drawWorldTex(ctx, `hieuung/hieuunggame/bien_mat/${f}.png`, ef.x - 15, ef.y, 30, 40);
       } else if (ef.type === 'SolarFlash') {
         const alpha = 1 - ef.timer / ef.duration;
         ctx.save();

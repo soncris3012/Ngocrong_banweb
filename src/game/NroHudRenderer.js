@@ -506,8 +506,8 @@ export class NroHudRenderer {
       btns.push({ label: 'Đóng', action: () => { this.npcDialog = null; } });
 
       const avtPath = npc.id === 'ong_paragus'
-        ? 'nhanvat/npc/admin_dungle/avt.png'
-        : 'nhanvat/npc/ong_gohan/dau.png';
+        ? 'nhanvat/npc/ong_paragus/avt.png'
+        : (npc.id === 'ong_moori' ? 'nhanvat/npc/ong_moori/avt.png' : 'nhanvat/npc/ong_gohan/dau.png');
       this.npcDialog = { npc, avt: avtPath, text: msg, buttons: btns };
       return;
     }
@@ -651,7 +651,7 @@ export class NroHudRenderer {
 
       const masterAvt = npc.id === 'quy_lao_kame'
         ? 'nhanvat/npc/quy_lao_kame.png'
-        : (npc.id === 'vua_vegeta' ? 'nhanvat/npc/admin_huykhoi/avt.png' : 'nhanvat/npc/ong_gohan/dau.png');
+        : (npc.id === 'vua_vegeta' ? 'nhanvat/npc/vua_vegeta/avt.png' : 'nhanvat/npc/truong_lao_guru/avt.png');
 
       this.npcDialog = {
         npc,
@@ -690,7 +690,7 @@ export class NroHudRenderer {
 
       this.npcDialog = {
         npc,
-        avt: 'nhanvat/npc/admin_huykhoi/avt.png',
+        avt: 'nhanvat/npc/bo_mong/avt.png',
         text: msg,
         buttons: btns
       };
@@ -860,8 +860,8 @@ export class NroHudRenderer {
       if (npc.id === 'mr_popo') {
         this.npcDialog = {
           npc,
-          avt: 'nhanvat/npc/admin_dungle/avt.png',
-          text: `Chào ${p.name}! Ta là Hộ Vệ Hùng trên Thần Điện!\nNgươi muốn vào [Phó Bản: Khí Gas Hủy Diệt] săn Hatchiyack hay bước vào [Phòng Tập Thời Gian x2 TNSM] cùng Sư Huynh Quyết?`,
+          avt: 'nhanvat/npc/mr_popo/avt.png',
+          text: `Chào ${p.name}! Ta là Mr. Popo canh giữ Thần Điện!\nNgươi muốn vào [Phó Bản: Khí Gas Hủy Diệt] săn Hatchiyack hay bước vào [Phòng Tập Thời Gian x2 TNSM]?`,
           buttons: [
             {
               label: 'Phó Bản\nKhí Gas',
@@ -885,7 +885,7 @@ export class NroHudRenderer {
       if (npc.id === 'linh_doc_nhan') {
         this.npcDialog = {
           npc,
-          avt: 'nhanvat/npc/admin_dungle/avt.png',
+          avt: 'nhanvat/npc/linh_doc_nhan/avt.png',
           text: `Ta là Tướng Quân Khánh trấn thủ cửa ải Đông Karin!\nPhía trước là [Phó Bản: Doanh Trại Độc Nhãn] — đánh bại Độc Nhãn Đại Tướng sẽ rơi rất nhiều Vàng, Tiềm Năng và Ngọc Rồng!`,
           buttons: [
             {
@@ -903,11 +903,11 @@ export class NroHudRenderer {
       if (npc.id === 'thuong_de') {
         this.npcDialog = {
           npc,
-          avt: 'nhanvat/npc/admin_haidang/avt.png',
-          text: `Chào anh em ${p.name}! Thần Tài Hùng trên Thần Điện đây!\nHãy quay Vòng Quay Thượng Đế săn Cải Trang VIP, hoặc rẽ phải qua Con Đường Rắn Độc & Địa Ngục!`,
+          avt: 'nhanvat/npc/thuong_de/avt.png',
+          text: `Chào hậu bối ${p.name}! Ta là Thượng Đế (Thần Điện)!\nHãy thử vận may tại Vòng Quay Thượng Đế săn Cải Trang VIP, hoặc rẽ phải qua Con Đường Rắn Độc & Địa Ngục!`,
           buttons: [
             {
-              label: 'Vòng Quay\nThần Tài Hùng',
+              label: 'Vòng Quay\nThượng Đế',
               action: () => {
                 this.npcDialog = null;
                 this.popupOpen = false;
@@ -923,7 +923,7 @@ export class NroHudRenderer {
       if (npc.id === 'bac_kaio') {
         this.npcDialog = {
           npc,
-          avt: 'nhanvat/npc/ong_gohan/dau.png',
+          avt: 'nhanvat/npc/bac_kaio/avt.png',
           text: `Ồ, con đã chạy hết Con Đường Rắn Độc tới Hành Tinh Kaio của ta!\nHãy mở bảng Võ Công lĩnh hội tuyệt kỹ Kaioken và Quả Cầu Kênh Khi nhé!`,
           buttons: [
             {
@@ -942,7 +942,7 @@ export class NroHudRenderer {
       if (npc.id === 'osin') {
         this.npcDialog = {
           npc,
-          avt: 'nhanvat/npc/admin_huykhoi/avt.png',
+          avt: `nhanvat/npc/${npc.folder || 'osin'}/avt.png`,
           text: `Tôi là Thần Tối Cao Kaioshin (Osin)!\nPhù thủy Babidi đã giải phong ấn Ma Nhân Mabư ngay phía sâu trong Phi Thuyền — hãy đánh bại Mabư để thu phục Quả Trứng Đệ Tử!`,
           buttons: [
             {
@@ -1054,7 +1054,7 @@ export class NroHudRenderer {
 
       this.npcDialog = {
         npc,
-        avt: 'nhanvat/npc/admin_huykhoi/avt.png',
+        avt: 'nhanvat/npc/bo_mong/avt.png',
         text: msg,
         buttons: btns
       };
