@@ -32,7 +32,7 @@ const DEFAULT_NAMEK_BALLS = [
   { ball_star: 2, map_id: 22, pos_x: 640, pos_y: 336, holder_name: null },
   { ball_star: 3, map_id: 38, pos_x: 480, pos_y: 144, holder_name: null },
   { ball_star: 4, map_id: 39, pos_x: 510, pos_y: 336, holder_name: null },
-  { ball_star: 5, map_id: 8,  pos_x: 620, pos_y: 312, holder_name: null },
+  { ball_star: 5, map_id: 9,  pos_x: 620, pos_y: 312, holder_name: null },
   { ball_star: 6, map_id: 25, pos_x: 520, pos_y: 168, holder_name: null },
   { ball_star: 7, map_id: 27, pos_x: 460, pos_y: 144, holder_name: null }
 ];

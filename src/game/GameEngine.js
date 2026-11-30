@@ -3517,9 +3517,23 @@ export class GameEngine {
     // 1. Vẽ Aura trang bị, Aura Ngọc Namek hoặc Aura Biến Hình / Hợp Thể phía sau nhân vật
     const carryingNamek = this.isCarryingNamekBall();
     if (carryingNamek) {
-      const nmAuraFrames = ['11049.png', '11050.png', '11051.png'];
-      const nf = nmAuraFrames[Math.floor(this.animClock * 10) % nmAuraFrames.length];
-      this.drawWorldTex(ctx, `hieuung/hieuunggame/aura/rong namek/${nf}`, p.x - 32, p.y - 6, 64, 72);
+      const bob = Math.sin(this.animClock * 4.2) * 2.2;
+      const auraPulse = 0.28 + 0.14 * Math.sin(this.animClock * 6);
+      const { vx: avx, vy: avy } = this.worldToView(p.x, p.y);
+      const az = this.worldZoom || 1;
+      ctx.save();
+      const grad = ctx.createRadialGradient(avx, this.vh - (avy + 32 * az), 6 * az, avx, this.vh - (avy + 32 * az), 46 * az);
+      grad.addColorStop(0, `rgba(74, 222, 128, ${auraPulse})`);
+      grad.addColorStop(1, 'rgba(34, 197, 94, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(avx, this.vh - (avy + 32 * az), 46 * az, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      // Ghép 3 lớp Porunga Namek hoàn chỉnh (11051 thân đuôi + 11050 hai tay + 11049 đầu sừng)
+      this.drawWorldTex(ctx, 'hieuung/hieuunggame/aura/rong namek/11051.png', p.x - 21, p.y + 4 + bob, 42, 43);
+      this.drawWorldTex(ctx, 'hieuung/hieuunggame/aura/rong namek/11050.png', p.x - 24, p.y + 20 + bob, 48, 33);
+      this.drawWorldTex(ctx, 'hieuung/hieuunggame/aura/rong namek/11049.png', p.x - 27, p.y + 30 + bob, 54, 38);
     } else if (p.equipped.aura || p.tempTransformKey || p.isFused) {
       const auraFrames = ['Small975.png', 'Small977.png', 'Small978.png', 'Small986.png'];
       const af = auraFrames[Math.floor(this.animClock * 12) % auraFrames.length];

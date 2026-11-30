@@ -41,7 +41,7 @@ VALUES
     (2, 22, 640, 336, NULL),
     (3, 38, 480, 144, NULL),
     (4, 39, 510, 336, NULL),
-    (5, 8,  620, 312, NULL),
+    (5, 9,  620, 312, NULL),
     (6, 25, 520, 168, NULL),
     (7, 27, 460, 144, NULL)
 ON CONFLICT (ball_star) DO NOTHING;

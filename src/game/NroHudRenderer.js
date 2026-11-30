@@ -1375,6 +1375,7 @@ export class NroHudRenderer {
   syncGlobalDragonState(dragonType, row) {
     const p = this.engine.player;
     if (!p || !row) return;
+    if (this._shenronBusy) return;
     const isActivePhase = row.status === 'SUMMONING' || row.status === 'WAITING_WISH';
     const notExpired = !row.expires_at || Date.now() <= Date.parse(row.expires_at);
     const sameScene = row.map_id === this.engine.currentMapId && (row.zone_id || 1) === (this.engine.zoneId || 1);
@@ -1398,6 +1399,9 @@ export class NroHudRenderer {
     if (isActivePhase && !notExpired) {
       requestExpireDragon(dragonType).catch(() => {});
     }
+
+    // Tránh gói tin get_dragon_state cũ ghi đè đóng Rồng ngay khi vừa bấm triệu hồi
+    if (Date.now() - (this._shenronSummonedAt || 0) < 4000) return;
 
     if (this.shenronActive && this.shenronType === dragonType) {
       this.shenronActive = false;
@@ -1481,7 +1485,9 @@ export class NroHudRenderer {
       this.shenronError = null;
       this.shenronActive = true;
       this.shenronTimer = 0;
+      this._shenronSummonedAt = Date.now();
       this.engine.dragonSyncState.earth = res.state;
+      this.engine._preloadShenronAssets();
       sound.playSuperSaiyan();
       return true;
     } finally {
@@ -1533,6 +1539,8 @@ export class NroHudRenderer {
       this.shenronError = null;
       this.shenronActive = true;
       this.shenronTimer = 0;
+      this._shenronSummonedAt = Date.now();
+      this.engine._preloadShenronAssets();
       sound.playSuperSaiyan();
       return true;
     } finally {
@@ -2280,6 +2288,8 @@ export class NroHudRenderer {
           const clickedDef = ITEM_CATALOG[item.id];
           if (clickedDef?.slot === 'dragonball') {
             this.trySummonShenron(item, idx);
+          } else if (clickedDef?.slot === 'namek_ball') {
+            this.trySummonNamekShenron(item, idx);
           } else {
             this.engine.useOrEquipBagItem(idx);
             this.selectedBagIdx = -1;
@@ -2314,9 +2324,12 @@ export class NroHudRenderer {
         this.drawText(ctx, subInfo, 26, 22, { size: 8.5, color: stParts.length > 0 ? '#14532d' : '#292524', bold: stParts.length > 0 });
 
         const isGear = ['ao', 'quan', 'gang', 'giay', 'rada', 'caitrang', 'vanbay', 'deolung', 'pet', 'aura'].includes(def.slot);
-        const actionLabel = (def.slot === 'dragonball' || def.slot === 'namek_ball')
-          ? 'Gọi Rồng'
-          : (this.activePanel === 'CHEST' ? 'Cất Rương' : (isGear ? 'Trang Bị' : 'Sử Dụng'));
+        const isEarthOneStar = def.id === 'nr_1s' || String(def.id) === '14';
+        const actionLabel = def.slot === 'namek_ball'
+          ? 'Gọi Porunga'
+          : (def.slot === 'dragonball'
+            ? (isEarthOneStar ? 'Gọi Rồng' : 'Dùng 1★')
+            : (this.activePanel === 'CHEST' ? 'Cất Rương' : (isGear ? 'Trang Bị' : 'Sử Dụng')));
 
         this.drawTex(ctx, 'hud/giaodientrong/nutchucnangclick.png', 252, 20, 80, 28);
         this.drawText(ctx, actionLabel, 292, 30, { size: 9.5, color: '#14532d', bold: true, align: 'center' });
@@ -2328,6 +2341,8 @@ export class NroHudRenderer {
             this.pushBanner(`Đã cất [${def.name}] vào Rương Đồ!`, '#15803d');
           } else if (def.slot === 'dragonball') {
             this.trySummonShenron(bagItem, this.selectedBagIdx);
+          } else if (def.slot === 'namek_ball') {
+            this.trySummonNamekShenron(bagItem, this.selectedBagIdx);
           } else {
             this.engine.useOrEquipBagItem(this.selectedBagIdx);
             this.selectedBagIdx = -1;
@@ -3525,15 +3540,21 @@ export class NroHudRenderer {
 
   // ==================== THÔNG BÁO NỔI GIỮA TRÊN ====================
   renderBanners(ctx) {
-    if (this.popupOpen || this.shenronActive) return;
+    if (this.shenronActive) return;
+    const panelRight = this.popupOpen ? (this.isDualPanel() ? 718 : 365) : 0;
+    const freeW = this.vw - panelRight;
+    const useRightArea = this.popupOpen && freeW >= 320;
+    const centerX = useRightArea ? panelRight + freeW / 2 : this.vw / 2;
+    const maxW = useRightArea ? freeW - 28 : this.vw - 60;
+
     for (let i = 0; i < this.banners.length; i++) {
       const b = this.banners[i];
       const by = 515 - i * 28;
-      const bw = Math.min(520, this.vw - 60);
-      const bx = (this.vw - bw) / 2;
-      this.fillRectGdx(ctx, bx, by, bw, 24, 'rgba(0,0,0,0.72)', '#f59e0b', 1);
-      this.drawText(ctx, b.text, this.vw / 2, by + 7, {
-        size: 11, color: b.color, align: 'center'
+      const bw = Math.min(560, Math.max(280, maxW));
+      const bx = centerX - bw / 2;
+      this.fillRectGdx(ctx, bx, by, bw, 24, 'rgba(0,0,0,0.84)', '#f59e0b', 1.2);
+      this.drawText(ctx, b.text, centerX, by + 7, {
+        size: 10.5, color: b.color, align: 'center'
       });
     }
   }
