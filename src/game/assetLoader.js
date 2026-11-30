@@ -284,6 +284,7 @@ export class AssetLoader {
     // Bảng băm O(1) ánh xạ trực tiếp từ relPath -> HTMLImageElement đã giải mã GPU
     this.readyRawCache = new Map();
     this.status = new Map();
+    this._inFlight = new Map();
     this.menuReady = false;
     this.gameCoreReady = false;
     this.preloadLoaded = 0;
@@ -328,50 +329,60 @@ export class AssetLoader {
         this.readyRawCache.set(relPath, existing);
         return existing;
       }
+      if (this._inFlight.has(url)) {
+        return this._inFlight.get(url);
+      }
     }
 
-    return new Promise((resolve) => {
+    const promise = new Promise((resolve) => {
       let settled = false;
       const img = new Image();
       this.cache.set(url, img);
       this.status.set(url, 'loading');
 
-      // Safety timeout: không bao giờ để một request mạng bị treo làm kẹt thanh tải
+      // Chỉ giải phóng hàng đợi preload nếu mạng quá chậm; KHÔNG gắn cờ 'err' để ảnh vẫn tự hiện khi tải xong
       const timer = setTimeout(() => {
+        this._inFlight.delete(url);
         if (!settled) {
           settled = true;
-          this.status.set(url, 'err');
           resolve(null);
         }
-      }, 3500);
+      }, 8000);
 
-      const onDone = (success) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        this.status.set(url, success ? 'ok' : 'err');
-        if (success) {
-          this.readyRawCache.set(relPath, img);
+      const finishWait = (val) => {
+        this._inFlight.delete(url);
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          resolve(val);
         }
-        resolve(success ? img : null);
+      };
+
+      const markLoaded = () => {
+        this.status.set(url, 'ok');
+        this.readyRawCache.set(relPath, img);
+        finishWait(img);
       };
 
       img.onload = () => {
         if (typeof img.decode === 'function') {
           img.decode()
-            .then(() => onDone(true))
-            .catch(() => onDone(true));
+            .then(markLoaded)
+            .catch(markLoaded);
         } else {
-          onDone(true);
+          markLoaded();
         }
       };
 
       img.onerror = () => {
-        onDone(false);
+        this.status.set(url, 'err');
+        finishWait(null);
       };
 
       img.src = url;
     });
+    this._inFlight.set(url, promise);
+    return promise;
   }
 
   // Tải danh sách mảng tài nguyên với kiểm soát tiến trình % THẬT (hàng đợi song song 24 luồng qua HTTP/2)
