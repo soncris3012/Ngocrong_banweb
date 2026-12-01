@@ -2864,16 +2864,24 @@ export class GameEngine {
     const camOffX = Math.max(0, this.camX - this.vw / (2 * z));
     const camOffY = Math.max(0, this.camY - this.vh / (2 * z) - 24);
 
-    // 1. NỀN TRỜI ĐỒNG BỘ MÀU ĐỈNH LỚP MÂY ĐỂ KHÔNG TẠO ĐƯỜNG CẮT ĐỘT NGỘT
+    const isShenronDark = Boolean(this.hud?.shenronActive);
+
+    // 1. NỀN TRỜI ĐỒNG BỘ MÀU ĐỈNH LỚP MÂY ĐỂ KHÔNG TẠO ĐƯỜNG CẮT ĐỘT NGỘT (tối đen sấm sét khi có Rồng Thần!)
     const skyGrad = ctx.createLinearGradient(0, 0, 0, this.vh);
-    skyGrad.addColorStop(0, bgDef.sky[0]);
-    skyGrad.addColorStop(0.55, bgDef.sky[1]);
-    skyGrad.addColorStop(1, bgDef.sky[2]);
+    if (isShenronDark) {
+      skyGrad.addColorStop(0, '#000000');
+      skyGrad.addColorStop(0.55, '#020308');
+      skyGrad.addColorStop(1, '#050814');
+    } else {
+      skyGrad.addColorStop(0, bgDef.sky[0]);
+      skyGrad.addColorStop(0.55, bgDef.sky[1]);
+      skyGrad.addColorStop(1, bgDef.sky[2]);
+    }
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, this.vw, this.vh);
 
-    // 2. VẬT THỂ BẦU TRỜI (MẶT TRỜI / TRĂNG)
-    if (bgDef.sun) {
+    // 2. VẬT THỂ BẦU TRỜI (MẶT TRỜI / TRĂNG — ẩn đi khi trời tối đen gọi Rồng Thần)
+    if (bgDef.sun && !isShenronDark) {
       const sunImg = assets.tex(bgDef.sun.path);
       if (sunImg && sunImg.naturalWidth > 0) {
         const sw = sunImg.naturalWidth * (bgDef.sun.scale || 0.5);
@@ -2900,6 +2908,16 @@ export class GameEngine {
       }
       for (let x = Math.floor(-shiftX); x < this.vw; x += w) {
         ctx.drawImage(img, x, cy, w + 1, h);
+      }
+    }
+
+    // Phủ lớp màn đêm đen kịt lên nền mây/biển/núi xa khi Rồng Thần xuất hiện
+    if (isShenronDark) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.94)';
+      ctx.fillRect(0, 0, this.vw, this.vh);
+      if (Math.sin(this.animClock * 11) > 0.95 && Math.sin(this.animClock * 23) > 0.3) {
+        ctx.fillStyle = 'rgba(186, 200, 255, 0.08)';
+        ctx.fillRect(0, 0, this.vw, this.vh);
       }
     }
   }

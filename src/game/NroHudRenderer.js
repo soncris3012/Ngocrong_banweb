@@ -3475,8 +3475,8 @@ export class NroHudRenderer {
   // ==================== RỒNG THẦN 9 KHÚC HUYỀN THOẠI CHUẨN HUDRongThan.java ====================
   renderShenron(ctx, isSummoner = true) {
     const isNamek = this.shenronType === 'namek';
-    // Bầu trời tối sầm sấm chớp toàn khu vực
-    this.fillRectGdx(ctx, 0, 0, this.vw, this.vh, isSummoner ? 'rgba(5, 8, 20, 0.88)' : 'rgba(5, 8, 20, 0.62)', null);
+    // Bầu trời tối đen sầm sấm chớp toàn khu vực (kết hợp với nền trời #000 từ renderParallaxBackground)
+    this.fillRectGdx(ctx, 0, 0, this.vw, this.vh, isSummoner ? 'rgba(0, 0, 0, 0.78)' : 'rgba(0, 0, 0, 0.48)', null);
 
     const t = this.shenronTimer;
     const lightningIdx = (Math.floor(t * 10) % 5) + 1;
