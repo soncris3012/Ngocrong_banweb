@@ -8,6 +8,7 @@ import { SplashScreen } from './components/desktop_ui/SplashScreen';
 import { saveCharacterData, loadCharacterData } from './services/supabase';
 import { assets } from './game/assetLoader';
 import { MAPS_CONFIG, PLANET_DEFS, createStarterEquipment } from './game/nroData';
+import { createAdminVipCharacter, getAllVipServerPresets, isVipUsername, VIP_REVISION } from './game/vipAccounts';
 
 export function App() {
   const canvasRef = useRef(null);
@@ -151,8 +152,35 @@ export function App() {
     };
   }, []);
 
-  // Tự động đọc nhân vật đã lưu trên máy hoặc Supabase
+  const resolveVipForServer = async (serverId) => {
+    const preset = createAdminVipCharacter(serverId);
+    const existing = await loadCharacterData(preset.name);
+    const hasValidExisting =
+      existing &&
+      existing.isVipAccount &&
+      existing.vipRevision === VIP_REVISION &&
+      existing.equipped &&
+      Array.isArray(existing.bag) &&
+      existing.bag.length > 0 &&
+      Array.isArray(existing.chest) &&
+      existing.chest.length >= 25;
+    const resolved = hasValidExisting ? { ...existing, serverId } : { ...preset };
+    setSavedCharacter(resolved);
+    setPlayerState(resolved);
+    localStorage.setItem('nro_last_character', resolved.name);
+    if (!hasValidExisting) {
+      saveCharacterData(resolved);
+    }
+    return resolved;
+  };
+
+  // Tự động đọc nhân vật đã lưu trên máy hoặc nâng cấp bản VIP mới nhất
   useEffect(() => {
+    const acctUser = localStorage.getItem('nro_account_user');
+    if (isVipUsername(acctUser)) {
+      resolveVipForServer(currentServer);
+      return;
+    }
     const lastCharName = localStorage.getItem('nro_last_character');
     if (lastCharName) {
       loadCharacterData(lastCharName).then((data) => {
@@ -273,15 +301,19 @@ export function App() {
 
   const handleLoginSuccess = (user) => {
     if (user.vipPreset) {
-      loadCharacterData(user.vipPreset.name).then((existing) => {
-        // Nếu đã có save cùng vipRevision mới nhất (có sẵn bộ 7 Ngọc Rồng trong Hành Trang) thì giữ tiến trình; ngược lại nạp lại bản VIP chuẩn mới nhất!
-        const hasFullExisting = existing && existing.isVipAccount && existing.vipRevision === user.vipPreset.vipRevision && existing.equipped && Array.isArray(existing.bag) && existing.bag.length > 0;
-        const vipChar = hasFullExisting ? existing : { ...user.vipPreset };
-        setSavedCharacter(vipChar);
-        setPlayerState(vipChar);
-        localStorage.setItem('nro_last_character', vipChar.name);
-        saveCharacterData(vipChar);
+      // Nạp sẵn dữ liệu VIP đủ 3 máy chủ Trái Đất, Xayda, Namếc và chọn đúng máy chủ hiện tại
+      getAllVipServerPresets().forEach((svPreset) => {
+        const key = `nro_char_${svPreset.name}`;
+        try {
+          const cached = JSON.parse(localStorage.getItem(key) || 'null');
+          if (!cached || cached.vipRevision !== VIP_REVISION) {
+            localStorage.setItem(key, JSON.stringify(svPreset));
+          }
+        } catch {
+          localStorage.setItem(key, JSON.stringify(svPreset));
+        }
       });
+      resolveVipForServer(currentServer);
       return;
     }
 
@@ -310,6 +342,10 @@ export function App() {
   const handleSelectServer = (server) => {
     setCurrentServer(server);
     localStorage.setItem('nro_server', String(server));
+    const acctUser = localStorage.getItem('nro_account_user');
+    if (isVipUsername(acctUser)) {
+      resolveVipForServer(server);
+    }
   };
 
   return (
@@ -412,6 +448,7 @@ export function App() {
 
         {showLoginModal && (
           <LoginModal
+            currentServer={currentServer}
             onLoginSuccess={handleLoginSuccess}
             onClose={() => setShowLoginModal(false)}
           />
