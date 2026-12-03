@@ -29,7 +29,8 @@ import {
   EARTH_SHENRON_ALLOWED_MAP_IDS,
   NAMEK_SUMMON_MAP_ID,
   EARTH_WISHES,
-  NAMEK_WISHES
+  NAMEK_WISHES,
+  SUPER_WISHES
 } from './shenronData';
 import {
   fetchNamekBalls,
@@ -38,6 +39,8 @@ import {
   requestExpireDragon,
   requestNamekDragonSummon,
   requestNamekDragonWish,
+  requestSuperDragonSummon,
+  requestSuperDragonWish,
   formatCountdownSec
 } from '../services/shenronService';
 
@@ -105,6 +108,8 @@ export class NroHudRenderer {
     this.wikiPage = 0;
     this.shopTabIdx = 0;
     this.shopPage = 0;
+    this.chestPage = 0;
+    this.selectedChestIdx = -1;
     this.shopNpcKey = null;
     this.selectedShopItemId = null;
     this.crystalEquipSlot = null;
@@ -1548,6 +1553,86 @@ export class NroHudRenderer {
     }
   }
 
+  async trySummonSuperShenron(clickedItem = null) {
+    if (this._shenronBusy) return false;
+    const p = this.engine.player;
+    const e = this.engine;
+    const clickedDef = clickedItem ? ITEM_CATALOG[clickedItem.id] : null;
+    const isBlackBall = clickedDef?.slot === 'black_dragonball';
+
+    if (isBlackBall && String(clickedItem.id) !== '372') {
+      this.pushBanner('Hãy bấm vào [Ngọc Rồng 1 Sao Đen] khi đủ bộ 7 viên để gọi Rồng Thần Siêu Cấp!', '#fca5a5');
+      return false;
+    }
+
+    if (isBlackBall) {
+      const missing = [];
+      for (let s = 1; s <= 7; s++) {
+        const bId = String(371 + s);
+        if (!p.bag.some((it) => it && String(it.id) === bId)) missing.push(`${s}★ Đen`);
+      }
+      if (missing.length > 0) {
+        this.pushBanner(`Chưa đủ 7 Viên Ngọc Rồng Sao Đen! Thiếu: ${missing.join(', ')}`, '#fca5a5');
+        return false;
+      }
+    } else if (!p.bag.some((it) => it && String(it.id) === '1015')) {
+      this.pushBanner('Không tìm thấy [Ngọc Rồng Siêu Cấp] trong Hành Trang!', '#fca5a5');
+      return false;
+    }
+
+    const mapKey = MAPS_CONFIG[e.currentMapId]?.key || '';
+    if (['nha_gohan', 'nha_moori', 'nha_paragus'].includes(mapKey)) {
+      this.pushBanner('Hãy bước ra ngoài trời để triệu hồi Rồng Thần Siêu Cấp!', '#fca5a5');
+      return false;
+    }
+    if (p.hp <= 0 || !p.onGround || p.isFlying || this.activeTrade || p.stunTimer > 0 || p.sleepTimer > 0 || p.socolaTimer > 0 || p.bindTimer > 0) {
+      this.pushBanner('Cần đứng vững trên mặt đất, không bay/giao dịch hoặc bị khống chế để gọi Rồng Thần Siêu Cấp!', '#fca5a5');
+      return false;
+    }
+
+    this._shenronBusy = true;
+    try {
+      const res = await requestSuperDragonSummon(p.name, e.currentMapId, e.zoneId || 1);
+      if (!res?.ok) {
+        this.pushBanner(res?.error || 'Chưa thể triệu hồi Rồng Thần Siêu Cấp lúc này!', '#fca5a5');
+        return false;
+      }
+
+      if (isBlackBall) {
+        for (let s = 1; s <= 7; s++) {
+          const idx = p.bag.findIndex((it) => it && String(it.id) === String(371 + s));
+          if (idx >= 0) {
+            if ((p.bag[idx].qty || 1) > 1) p.bag[idx].qty -= 1;
+            else p.bag.splice(idx, 1);
+          }
+        }
+      } else {
+        const idx = p.bag.findIndex((it) => it && String(it.id) === '1015');
+        if (idx >= 0) {
+          if ((p.bag[idx].qty || 1) > 1) p.bag[idx].qty -= 1;
+          else p.bag.splice(idx, 1);
+        }
+      }
+      saveCharacterData(p);
+
+      this.popupOpen = false;
+      this.activePanel = null;
+      this.npcDialog = null;
+      this.shenronType = 'super';
+      this.shenronState = res.state;
+      this.shenronError = null;
+      this.shenronActive = true;
+      this.shenronTimer = 0;
+      this._shenronSummonedAt = Date.now();
+      this.engine.dragonSyncState.super = res.state;
+      this.engine._preloadShenronAssets();
+      sound.playSuperSaiyan();
+      return true;
+    } finally {
+      this._shenronBusy = false;
+    }
+  }
+
   async grantShenronWish(wishCfg) {
     if (this._shenronBusy || !wishCfg) return;
     const p = this.engine.player;
@@ -1568,9 +1653,12 @@ export class NroHudRenderer {
 
     this._shenronBusy = true;
     try {
-      const srvRes = this.shenronType === 'namek'
-        ? await requestNamekDragonWish(p.name, wishCfg.id)
-        : await requestEarthDragonWish(p.name, wishCfg.id);
+      const curType = this.shenronType;
+      const srvRes = curType === 'super'
+        ? await requestSuperDragonWish(p.name, wishCfg.id)
+        : (curType === 'namek'
+          ? await requestNamekDragonWish(p.name, wishCfg.id)
+          : await requestEarthDragonWish(p.name, wishCfg.id));
 
       if (!srvRes?.ok) {
         this.shenronError = srvRes?.error || 'Không thể thực hiện điều ước này!';
@@ -1593,7 +1681,16 @@ export class NroHudRenderer {
       this.shenronActive = false;
       this.shenronState = null;
       this.shenronError = null;
-      this.pushBanner(`${resultMsg} — Rồng Thần: "Hẹn gặp lại sau 30 phút!"`, '#fde047');
+      if (this.engine.dragonSyncState?.[curType]) {
+        this.engine.dragonSyncState[curType] = {
+          ...this.engine.dragonSyncState[curType],
+          status: 'COOLDOWN',
+          summoner_name: null,
+          map_id: null
+        };
+      }
+      this.engine.triggerShenronFarewellGuide?.(curType);
+      this.pushBanner(`${resultMsg} — Rồng Thần: "Điều ước đã thành hiện thực!"`, '#fde047');
     } finally {
       this._shenronBusy = false;
     }
@@ -1620,6 +1717,13 @@ export class NroHudRenderer {
     this.renderTargetBar(ctx);
     this.renderTopRightZoneAndChat(ctx);
     this.renderBottomSkillAndActionBar(ctx);
+
+    const gcRect = this.engine.guideCatBubbleRect;
+    if (gcRect && this.engine.guideCat?.mode !== 'leaving' && this.engine.guideCat?.mode !== 'hidden') {
+      this.addHit('dismiss_guide_cat', gcRect.x, gcRect.y, gcRect.w, gcRect.h, () => {
+        this.engine.dismissGuideCat();
+      });
+    }
 
     if (!this.popupOpen) {
       // Nền tam giác đen mờ + Nút mở Popup Nhân Vật (nutpopup.png ở mép trái chuẩn VeHUD.java dòng 987 & 1121)
@@ -1791,15 +1895,28 @@ export class NroHudRenderer {
       const curStep = quest.steps[p.questStep || 0];
       if (curStep) {
         const isTalkStep = curStep.type === 'talk' || curStep.type === 'talk_elder' || curStep.type === 'talk_master';
-        const qStr = isTalkStep
+        let qStr = isTalkStep
           ? `NV: ${curStep.text}`
           : `NV: ${curStep.text} (${Math.min(p.questProgress, curStep.count)}/${curStep.count})`;
+        if (this.popupOpen && this.isDualPanel() && qStr.length > 34) {
+          qStr = `${qStr.slice(0, 32)}...`;
+        }
         this.drawText(ctx, qStr, trTextX, 565, {
           size: 10.5,
           color: isTalkStep ? '#4ade80' : '#ffffff',
           align: 'right'
         });
+        this.addHit('btn_call_quest_guide', trTextX - 310, 558, 310, 22, () => {
+          this.engine.showStoryQuestGuide(true, 13);
+        });
       }
+    } else {
+      this.drawText(ctx, 'Mèo Hướng Dẫn (Bấm xem)', trTextX, 565, {
+        size: 10, color: '#bae6fd', align: 'right'
+      });
+      this.addHit('btn_call_quest_guide', trTextX - 180, 558, 180, 22, () => {
+        this.engine.showStoryQuestGuide(true, 10);
+      });
     }
 
     // Nút Chat chuẩn ochat.png (neo theo góc phải trên this.vw - 72)
@@ -2162,6 +2279,15 @@ export class NroHudRenderer {
       35,
       { size: 10, color: '#b45309', bold: true }
     );
+
+    this.drawTex(ctx, 'hud/giaodientrong/nutchucnang.png', 97, 102, 160, 28);
+    this.drawText(ctx, 'Gọi Mèo Hướng Dẫn', 177, 111, {
+      size: 10.5, color: '#451a03', bold: true, align: 'center'
+    });
+    this.addHit('btn_quest_call_cat', 97, 102, 160, 28, () => {
+      this.popupOpen = false;
+      this.engine.showStoryQuestGuide(true, 14);
+    });
   }
 
   // --- TAB 1: HÀNH TRANG + TRANG BỊ ĐANG MẶC + CỘNG TIỀM NĂNG ---
@@ -2247,6 +2373,20 @@ export class NroHudRenderer {
     this.drawText(ctx, `Túi hành trang (${p.bag.length}/20):`, 22, 224, {
       size: 10.5, color: '#78350f', bold: true
     });
+    const chestOpen = this.activePanel === 'CHEST';
+    this.drawTex(ctx, chestOpen ? 'hud/giaodientrong/nutchucnangclick.png' : 'hud/giaodientrong/nutchucnang.png', 234, 219, 102, 21);
+    this.drawText(ctx, `Rương Đồ (${p.chest.length})`, 285, 226, {
+      size: 9.5, color: chestOpen ? '#14532d' : '#451a03', bold: true, align: 'center'
+    });
+    this.addHit('btn_toggle_chest', 234, 219, 102, 21, () => {
+      if (this.activePanel === 'CHEST') {
+        this.activePanel = null;
+      } else {
+        this.chestPage = 0;
+        this.selectedChestIdx = -1;
+        this.activePanel = 'CHEST';
+      }
+    });
 
     for (let idx = 0; idx < 20; idx++) {
       const col = idx % 5;
@@ -2288,6 +2428,8 @@ export class NroHudRenderer {
           const clickedDef = ITEM_CATALOG[item.id];
           if (clickedDef?.slot === 'dragonball') {
             this.trySummonShenron(item, idx);
+          } else if (clickedDef?.slot === 'super_dragonball' || clickedDef?.slot === 'black_dragonball') {
+            this.trySummonSuperShenron(item, idx);
           } else if (clickedDef?.slot === 'namek_ball') {
             this.trySummonNamekShenron(item, idx);
           } else {
@@ -2336,14 +2478,19 @@ export class NroHudRenderer {
 
         const isGear = ['ao', 'quan', 'gang', 'giay', 'rada', 'caitrang', 'vanbay', 'deolung', 'pet', 'aura'].includes(def.slot);
         const isEarthOneStar = def.id === 'nr_1s' || String(def.id) === '14';
+        const isBlackOneStar = String(def.id) === '372';
         const actionLabel = def.slot === 'namek_ball'
           ? 'Gọi Porunga'
-          : (def.slot === 'dragonball'
-            ? (isEarthOneStar ? 'Gọi Rồng' : 'Dùng 1★')
-            : (this.activePanel === 'CHEST' ? 'Cất Rương' : (isGear ? 'Trang Bị' : 'Sử Dụng')));
+          : (def.slot === 'super_dragonball'
+            ? 'Gọi Siêu Thần'
+            : (def.slot === 'black_dragonball'
+              ? (isBlackOneStar ? 'Gọi Sao Đen' : 'Dùng 1★ Đen')
+              : (def.slot === 'dragonball'
+                ? (isEarthOneStar ? 'Gọi Rồng' : 'Dùng 1★')
+                : (this.activePanel === 'CHEST' ? 'Cất Rương' : (isGear ? 'Trang Bị' : 'Sử Dụng')))));
 
         this.drawTex(ctx, 'hud/giaodientrong/nutchucnangclick.png', 252, 20, 80, 28);
-        this.drawText(ctx, actionLabel, 292, 30, { size: 9.5, color: '#14532d', bold: true, align: 'center' });
+        this.drawText(ctx, actionLabel, 292, 30, { size: 9.2, color: '#14532d', bold: true, align: 'center' });
         this.addHit('btn_use_bag_item', 252, 20, 80, 28, () => {
           if (this.activePanel === 'CHEST') {
             p.chest.push(bagItem);
@@ -2352,6 +2499,8 @@ export class NroHudRenderer {
             this.pushBanner(`Đã cất [${def.name}] vào Rương Đồ!`, '#15803d');
           } else if (def.slot === 'dragonball') {
             this.trySummonShenron(bagItem, this.selectedBagIdx);
+          } else if (def.slot === 'super_dragonball' || def.slot === 'black_dragonball') {
+            this.trySummonSuperShenron(bagItem, this.selectedBagIdx);
           } else if (def.slot === 'namek_ball') {
             this.trySummonNamekShenron(bagItem, this.selectedBagIdx);
           } else {
@@ -2782,6 +2931,22 @@ export class NroHudRenderer {
           saveCharacterData(p);
           if (this.engine.onReturnToMenu) this.engine.onReturnToMenu();
         }
+      },
+      {
+        label: `Rương Đồ (${p.chest.length})`,
+        onClick: () => {
+          this.popupTab = 1;
+          this.chestPage = 0;
+          this.selectedChestIdx = -1;
+          this.activePanel = 'CHEST';
+        }
+      },
+      {
+        label: 'Mèo Hướng Dẫn',
+        onClick: () => {
+          this.popupOpen = false;
+          this.engine.showStoryQuestGuide(true, 14);
+        }
       }
     ];
 
@@ -2799,11 +2964,11 @@ export class NroHudRenderer {
     }
 
     // Khung hướng dẫn phím & thông tin phiên bản ở dưới
-    this.fillRectGdx(ctx, 18, 20, 319, 168, '#eadbc8', '#78350f', 1.5);
-    this.drawText(ctx, 'THÔNG TIN BẢN QUYỀN & PHÍM TẮT', 177, 167, {
+    this.fillRectGdx(ctx, 18, 20, 319, 162, '#eadbc8', '#78350f', 1.5);
+    this.drawText(ctx, 'THÔNG TIN BẢN QUYỀN & PHÍM TẮT', 177, 164, {
       size: 11, color: '#78350f', bold: true, align: 'center'
     });
-    this.drawText(ctx, '• Máy chủ: Vũ trụ 1 (Chuẩn TeaMobi TORI)', 28, 146, {
+    this.drawText(ctx, `• Máy chủ: ${this.engine.serverCfg?.name || 'Vũ trụ 1'} (Chuẩn TeaMobi)`, 28, 144, {
       size: 10.5, color: '#451a03', bold: false
     });
     this.drawText(ctx, '• Phiên bản: Dragon Boy v1.9.8 chuẩn DataNRO', 28, 128, {
@@ -2941,26 +3106,94 @@ export class NroHudRenderer {
       }
     } else if (this.activePanel === 'CHEST') {
       this.drawTex(ctx, 'nhanvat/npc/ruong_do/avt_ruong.png', ox + 20, 520, 46, 46);
-      this.drawText(ctx, 'RƯƠNG ĐỒ TẠI NHÀ', ox + 78, 548, { size: 13.5, color: '#78350f', bold: true });
-      this.drawText(ctx, 'Click vật phẩm trong Rương để lấy ra túi', ox + 78, 528, { size: 10.5, color: '#451a03' });
+      this.drawText(ctx, `RƯƠNG ĐỒ (${p.chest.length} MÓN)`, ox + 78, 548, { size: 13.5, color: '#78350f', bold: true });
+      this.drawText(ctx, 'Chọn vật phẩm để xem • Bấm 2 lần hoặc Lấy để rút', ox + 78, 528, { size: 10, color: '#451a03' });
 
-      for (let idx = 0; idx < 20; idx++) {
-        const col = idx % 5;
-        const row = Math.floor(idx / 5);
+      const chestPageSize = 25;
+      const totalChestPages = Math.max(1, Math.ceil(p.chest.length / chestPageSize));
+      const curChestPage = Math.min(this.chestPage || 0, totalChestPages - 1);
+      this.chestPage = curChestPage;
+      const startOffset = curChestPage * chestPageSize;
+
+      const withdrawChestItem = (globalIdx) => {
+        const chestItem = p.chest[globalIdx];
+        if (!chestItem) return;
+        const cDef = ITEM_CATALOG[chestItem.id];
+        if (cDef?.stackable) {
+          const existing = p.bag.find((b) => b && b.id === chestItem.id);
+          if (existing) {
+            existing.qty = (existing.qty || 1) + (chestItem.qty || 1);
+            p.chest.splice(globalIdx, 1);
+            this.selectedChestIdx = -1;
+            this.pushBanner(`Đã lấy [${cDef.name}] vào Hành Trang!`, '#15803d');
+            return;
+          }
+        }
+        if (p.bag.length >= 20) {
+          this.pushBanner('Túi Hành Trang đã đầy (20/20)!', '#fca5a5');
+          return;
+        }
+        p.bag.push(chestItem);
+        p.chest.splice(globalIdx, 1);
+        this.selectedChestIdx = -1;
+        this.pushBanner(`Đã lấy [${cDef?.name || chestItem.id}] từ Rương vào Hành Trang!`, '#15803d');
+      };
+
+      for (let slotIdx = 0; slotIdx < chestPageSize; slotIdx++) {
+        const globalIdx = startOffset + slotIdx;
+        const col = slotIdx % 5;
+        const row = Math.floor(slotIdx / 5);
         const cx = ox + 24 + col * 62;
-        const cy = 420 - row * 50;
-        const item = p.chest[idx];
-        this.drawTex(ctx, 'hud/giaodientrong/ohanhtrang.jpg', cx, cy, 54, 42);
+        const cy = 442 - row * 48;
+        const item = p.chest[globalIdx];
+        const isSel = this.selectedChestIdx === globalIdx && Boolean(item);
+        this.drawTex(ctx, isSel ? 'hud/giaodientrong/ohanhtrangclick.jpg' : 'hud/giaodientrong/ohanhtrang.jpg', cx, cy, 54, 42);
         if (item && ITEM_CATALOG[item.id]) {
           this.drawTex(ctx, ITEM_CATALOG[item.id].icon, cx + 11, cy + 5, 32, 32);
-          this.addHit(`chest_take_${idx}`, cx, cy, 54, 42, () => {
-            if (p.bag.length >= 20) {
-              this.pushBanner('Túi Hành Trang đã đầy!', '#fca5a5');
-              return;
+          if (item.qty && item.qty > 1) {
+            this.drawText(ctx, `x${item.qty}`, cx + 50, cy + 5, { size: 8.5, color: '#78350f', bold: true, align: 'right' });
+          }
+          if (item.stars > 0) {
+            this.drawText(ctx, `${item.stars}★`, cx + 4, cy + 5, { size: 8.5, color: '#0284c7', bold: true });
+          }
+          this.addHit(`chest_take_${globalIdx}`, cx, cy, 54, 42, () => {
+            if (this.selectedChestIdx === globalIdx) {
+              withdrawChestItem(globalIdx);
+            } else {
+              this.selectedChestIdx = globalIdx;
             }
-            p.bag.push(item);
-            p.chest.splice(idx, 1);
-            this.pushBanner('Đã lấy vật phẩm từ Rương vào Hành Trang!', '#15803d');
+          });
+        }
+      }
+
+      if (totalChestPages > 1) {
+        this.drawTex(ctx, 'hud/giaodientrong/nutchucnang.png', ox + 20, 146, 82, 28);
+        this.drawText(ctx, '◄ Trước', ox + 61, 156, { size: 10, color: '#451a03', bold: true, align: 'center' });
+        this.addHit('chest_prev_page', ox + 20, 146, 82, 28, () => {
+          this.chestPage = (curChestPage - 1 + totalChestPages) % totalChestPages;
+          this.selectedChestIdx = -1;
+        });
+        this.drawText(ctx, `Trang ${curChestPage + 1}/${totalChestPages}`, ox + 178, 156, { size: 10.5, color: '#78350f', bold: true, align: 'center' });
+        this.drawTex(ctx, 'hud/giaodientrong/nutchucnang.png', ox + 252, 146, 82, 28);
+        this.drawText(ctx, 'Sau ►', ox + 293, 156, { size: 10, color: '#451a03', bold: true, align: 'center' });
+        this.addHit('chest_next_page', ox + 252, 146, 82, 28, () => {
+          this.chestPage = (curChestPage + 1) % totalChestPages;
+          this.selectedChestIdx = -1;
+        });
+      }
+
+      if (this.selectedChestIdx >= 0 && p.chest[this.selectedChestIdx]) {
+        const selItem = p.chest[this.selectedChestIdx];
+        const cDef = ITEM_CATALOG[selItem.id];
+        if (cDef) {
+          this.fillRectGdx(ctx, ox + 18, 18, 319, 64, '#cbb396', '#78350f', 1.5);
+          const starTxt = selItem.stars > 0 ? ` (+${selItem.stars}★)` : '';
+          this.drawText(ctx, `${cDef.name}${starTxt}`.slice(0, 32), ox + 28, 63, { size: 10.5, color: '#78350f', bold: true });
+          this.drawText(ctx, (cDef.desc || '').slice(0, 42), ox + 28, 45, { size: 9, color: '#292524', bold: false });
+          this.drawTex(ctx, 'hud/giaodientrong/nutchucnangclick.png', ox + 240, 26, 88, 36);
+          this.drawText(ctx, 'Lấy Ra Túi', ox + 284, 40, { size: 10, color: '#14532d', bold: true, align: 'center' });
+          this.addHit('btn_chest_withdraw_sel', ox + 240, 26, 88, 36, () => {
+            withdrawChestItem(this.selectedChestIdx);
           });
         }
       }
@@ -3475,10 +3708,24 @@ export class NroHudRenderer {
   // ==================== RỒNG THẦN 9 KHÚC HUYỀN THOẠI CHUẨN HUDRongThan.java ====================
   renderShenron(ctx, isSummoner = true) {
     const isNamek = this.shenronType === 'namek';
+    const isSuper = this.shenronType === 'super';
+    const dragonLabel = isNamek
+      ? 'Rồng Thần Namek (Porunga)'
+      : (isSuper ? 'Rồng Thần Siêu Cấp' : 'Rồng Thần Trái Đất');
     // Bầu trời tối đen sầm sấm chớp toàn khu vực (kết hợp với nền trời #000 từ renderParallaxBackground)
     this.fillRectGdx(ctx, 0, 0, this.vw, this.vh, isSummoner ? 'rgba(0, 0, 0, 0.78)' : 'rgba(0, 0, 0, 0.48)', null);
 
     const t = this.shenronTimer;
+    if (isSuper) {
+      ctx.save();
+      const grad = ctx.createRadialGradient(this.vw / 2, this.vh - 340, 20, this.vw / 2, this.vh - 340, 240);
+      grad.addColorStop(0, 'rgba(250, 204, 21, 0.34)');
+      grad.addColorStop(0.55, 'rgba(168, 85, 247, 0.20)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, this.vw, this.vh);
+      ctx.restore();
+    }
     const lightningIdx = (Math.floor(t * 10) % 5) + 1;
     this.drawTex(ctx, `hieuung/hieuunggame/rong_than/set_${lightningIdx}.png`, 130, 250, 210, 320);
     this.drawTex(ctx, `hieuung/hieuunggame/rong_than/set_${((lightningIdx + 2) % 5) + 1}.png`, this.vw - 330, 240, 210, 330);
@@ -3536,14 +3783,19 @@ export class NroHudRenderer {
       ? Math.max(0, Math.ceil((Date.parse(this.shenronState.expires_at) - Date.now()) / 1000))
       : 300;
     const remStr = formatCountdownSec(remSec);
+    const summonMapName = MAPS_CONFIG[this.shenronState?.map_id ?? this.engine.currentMapId]?.name || 'Làng Aru';
+    const summonZone = this.shenronState?.zone_id || this.engine.zoneId || 1;
 
     if (!isSummoner) {
+      const bCatFrame = (Math.floor(t * 8) % 2) + 1;
+      const bCatY = this.vh - 68 + Math.sin(t * 7.5) * 4;
+      this.drawTex(ctx, `nhanvat/npc/npc_pet/traidat/${bCatFrame}.png`, this.vw / 2 - 280, bCatY, 32, 34);
       this.drawText(
         ctx,
-        `⚡ [${this.shenronState?.summoner_name || 'Chiến binh'}] đang ước nguyện cùng ${isNamek ? 'Rồng Thần Namek' : 'Rồng Thần'} (${remStr})`,
-        this.vw / 2,
+        `⚡ [${this.shenronState?.summoner_name || 'Chiến binh'}] đang ước nguyện cùng ${dragonLabel} tại ${summonMapName} - Khu ${summonZone} (${remStr})`,
+        this.vw / 2 + 12,
         this.vh - 54,
-        { size: 12.5, color: '#fde047', align: 'center' }
+        { size: 12, color: '#fde047', align: 'center' }
       );
       return;
     }
@@ -3556,7 +3808,7 @@ export class NroHudRenderer {
     this.fillRectGdx(ctx, boxX, boxY, boxW, boxH, '#ffffff', '#000000', 2.5);
     this.drawWrappedText(
       ctx,
-      `${isNamek ? 'Rồng Thần Namek (Porunga)' : 'Rồng Thần Trái Đất'}: Hãy chọn 1 điều ước của ngươi! (Thời gian còn lại: ${remStr})`,
+      `${dragonLabel}: Hãy chọn 1 điều ước của ngươi! (Thời gian còn lại: ${remStr})`,
       this.vw / 2,
       boxY + boxH - 22,
       boxW - 44,
@@ -3569,7 +3821,21 @@ export class NroHudRenderer {
       });
     }
 
-    const wishes = isNamek ? NAMEK_WISHES : EARTH_WISHES;
+    // Con Mèo Xanh Bay (Puar) hướng dẫn ngay cạnh khung điều ước vị trí gọi Rồng Thần (không chạm lửa đuôi Rồng)!
+    const catFrame = (Math.floor(t * 8) % 2) + 1;
+    const catY = boxY + boxH + 14 + Math.sin(t * 7.5) * 4;
+    this.drawTex(ctx, `nhanvat/npc/npc_pet/traidat/${catFrame}.png`, boxX + 8, catY, 36, 38);
+    const guideW = Math.min(286, boxW - 56);
+    this.fillRectGdx(ctx, boxX + 48, catY + 2, guideW, 38, 'rgba(240, 249, 255, 0.96)', '#0ea5e9', 1.8);
+    this.drawText(ctx, 'Mèo Puar • Hướng Dẫn Gọi Rồng:', boxX + 56, catY + 25, {
+      size: 9.5, color: '#0369a1', stroke: null, strokeWidth: 0
+    });
+    const locMsg = `${dragonLabel} ở ${summonMapName} (Khu ${summonZone})!`.slice(0, 44);
+    this.drawText(ctx, locMsg, boxX + 56, catY + 10, {
+      size: 9.8, color: '#1e293b', stroke: null, strokeWidth: 0
+    });
+
+    const wishes = isSuper ? SUPER_WISHES : (isNamek ? NAMEK_WISHES : EARTH_WISHES);
     const wBtnW = Math.min(118, Math.floor((this.vw - 36) / wishes.length) - 6);
     const wGap = 6;
     const totalWishesW = wishes.length * wBtnW + (wishes.length - 1) * wGap;

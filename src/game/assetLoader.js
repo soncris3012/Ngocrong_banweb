@@ -153,6 +153,9 @@ export const GAME_CORE_PRELOAD_PATHS = [
   'nhanvat/npc/ruong_do/1.png',
   'nhanvat/npc/ruong_do/avt_ruong.png',
   'nhanvat/npc/dui_ga/1.png',
+  'nhanvat/npc/npc_pet/traidat/1.png',
+  'nhanvat/npc/npc_pet/traidat/2.png',
+  'icon/17472.png',
 
   // Quái vật Tân thủ
   'nhanvat/quai/moc_nhan_1.png',

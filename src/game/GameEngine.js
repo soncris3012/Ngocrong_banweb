@@ -262,11 +262,28 @@ export class GameEngine {
 
     // Bàn phím & Đồng bộ Rồng Thần toàn server
     this.keys = {};
-    this.dragonSyncState = { earth: null, namek: null };
+    this.dragonSyncState = { earth: null, namek: null, super: null };
     this.namekBalls = [];
     this._pickingNamekStars = new Set();
     this._dragonPollTimer = 0;
     this._unsubShenron = null;
+
+    // Mèo xanh bay hướng dẫn cốt truyện & báo vị trí Rồng Thần (Puar npc_pet/traidat)
+    this.guideCat = {
+      mode: 'hidden', // 'hidden' | 'entering' | 'guiding' | 'leaving'
+      x: startX + 42,
+      y: startY + 56,
+      dir: -1,
+      vx: 0,
+      vy: 0,
+      leaveTimer: 0,
+      text: '',
+      ttl: 0,
+      kind: 'quest',
+      sourceKey: ''
+    };
+    this.guideCatBubbleRect = null;
+    this._lastDragonGuideKey = null;
 
     // HUD chuẩn LibGDX
     this.hud = new NroHudRenderer(this);
@@ -628,8 +645,9 @@ export class GameEngine {
     Promise.all([
       fetchDragonSnapshot('earth'),
       fetchDragonSnapshot('namek'),
+      fetchDragonSnapshot('super'),
       fetchNamekBalls()
-    ]).then(([earthRes, namekRes, balls]) => {
+    ]).then(([earthRes, namekRes, superRes, balls]) => {
       if (earthRes?.ok && earthRes.state) {
         this.dragonSyncState.earth = earthRes.state;
         this.hud?.syncGlobalDragonState('earth', earthRes.state);
@@ -637,6 +655,10 @@ export class GameEngine {
       if (namekRes?.ok && namekRes.state) {
         this.dragonSyncState.namek = namekRes.state;
         this.hud?.syncGlobalDragonState('namek', namekRes.state);
+      }
+      if (superRes?.ok && superRes.state) {
+        this.dragonSyncState.super = superRes.state;
+        this.hud?.syncGlobalDragonState('super', superRes.state);
       }
       if (Array.isArray(balls)) {
         this.namekBalls = balls;
@@ -894,6 +916,7 @@ export class GameEngine {
         const nextStep = quest.steps[p.questStep];
         sound.playCoin();
         this.hud.pushBanner(`Hoàn thành! Tiếp theo: ${nextStep.text}`, '#86efac');
+        this.showStoryQuestGuide(true, 12);
       } else {
         this.completeCurrentQuest();
       }
@@ -924,6 +947,7 @@ export class GameEngine {
     p.questStep = 0;
     p.questProgress = 0;
     this.recalcStats();
+    this.showStoryQuestGuide(true, 12);
   }
 
   onMonsterKilled(m) {
@@ -2054,6 +2078,9 @@ export class GameEngine {
       this.petFollower.dir = p.dir;
     }
 
+    // Cập nhật Mèo Xanh Bay hướng dẫn cốt truyện & Rồng Thần
+    this._updateGuideCat(dt);
+
     // Cập nhật Đệ Tử AI chiến đấu tự động & chuyển động mượt
     if (p.detu && !p.isFused && p.detu.mode !== 'home') {
       const d = p.detu;
@@ -2556,6 +2583,9 @@ export class GameEngine {
 
     // 7. CHƯỞNG KHÍ, HIỆU ỨNG KỸ NĂNG & CHỮ SÁT THƯƠNG
     this.renderProjectilesAndEffects(ctx);
+
+    // 7b. MÈO XANH BAY HƯỚNG DẪN (Puar — hiển thị khi có hướng dẫn hoặc gọi Rồng Thần, bay đi khi hết!)
+    this.renderGuideCat(ctx);
 
     // 8. LỚP TIỀN CẢNH BẢN ĐỒ
     this.renderMapForegroundLayer(ctx, mapCfg);
@@ -4011,6 +4041,240 @@ export class GameEngine {
     }
   }
 
+  // ==================== MÈO XANH BAY HƯỚNG DẪN (PUAR — CỐT TRUYỆN & VỊ TRÍ RỒNG THẦN) ====================
+  showGuideCat(text, { duration = 12, kind = 'quest', sourceKey = '' } = {}) {
+    if (!text) return;
+    const p = this.player;
+    const gc = this.guideCat;
+    const wasHidden = gc.mode === 'hidden' || gc.mode === 'leaving';
+    if (wasHidden) {
+      gc.x = p.x + p.dir * 160;
+      gc.y = p.y + 185;
+      gc.mode = 'entering';
+    }
+    gc.dir = gc.x >= p.x ? -1 : 1;
+    gc.vx = 0;
+    gc.vy = 0;
+    gc.leaveTimer = 0;
+    gc.text = text;
+    gc.ttl = duration;
+    gc.kind = kind;
+    gc.sourceKey = sourceKey;
+  }
+
+  dismissGuideCat() {
+    const gc = this.guideCat;
+    if (!gc || gc.mode === 'hidden' || gc.mode === 'leaving') return;
+    gc.mode = 'leaving';
+    gc.text = '';
+    gc.ttl = 0;
+    gc.leaveTimer = 0;
+    gc.dir = this.player?.dir >= 0 ? 1 : -1;
+    this.guideCatBubbleRect = null;
+  }
+
+  showStoryQuestGuide(force = false, duration = 13) {
+    const p = this.player;
+    if (!p) return;
+    const quest = STORY_QUESTS.find((q) => q.id === p.questId);
+    const curStep = quest?.steps?.[p.questStep || 0];
+    if (quest && curStep) {
+      const isTalk = curStep.type === 'talk' || curStep.type === 'talk_elder' || curStep.type === 'talk_master';
+      const prog = isTalk ? '' : ` (${Math.min(p.questProgress || 0, curStep.count)}/${curStep.count})`;
+      const tipSuffix = curStep.type === 'shenron'
+        ? ' • Mở Hành Trang chọn Ngọc Rồng 1★ hoặc Siêu Cấp!'
+        : '';
+      const msg = `Cốt truyện [${quest.title}]: ${curStep.text}${prog}${tipSuffix}`;
+      this.showGuideCat(msg, { duration, kind: 'quest', sourceKey: `q_${quest.id}_${p.questStep || 0}` });
+      return;
+    }
+    if (force) {
+      this.showGuideCat(
+        'Hành trang có đủ Ngọc Rồng Thường 1★–7★ & Ngọc Siêu Cấp! Đứng ngoài trời bấm Sử Dụng để gọi Rồng Thần!',
+        { duration: 10, kind: 'tip', sourceKey: 'free_dragon_tip' }
+      );
+    }
+  }
+
+  triggerShenronFarewellGuide(dragonType = 'earth') {
+    const label = dragonType === 'namek'
+      ? 'Rồng Thần Namek'
+      : (dragonType === 'super' ? 'Rồng Thần Siêu Cấp' : 'Rồng Thần');
+    this.showGuideCat(`${label} đã thực hiện điều ước và rời đi!`, {
+      duration: 3.5,
+      kind: 'farewell',
+      sourceKey: `bye_${dragonType}_${Date.now()}`
+    });
+  }
+
+  _updateGuideCat(dt) {
+    const p = this.player;
+    const gc = this.guideCat;
+    if (!p || !gc) return;
+
+    // 1. Kiểm tra xem toàn server có Rồng Thần (Trái Đất / Namek / Siêu Cấp) đang được gọi hay không
+    const order = ['super', 'namek', 'earth'];
+    let activeType = null;
+    let activeRow = null;
+    const nowMs = Date.now();
+    for (let i = 0; i < order.length; i++) {
+      const tKey = order[i];
+      const row = this.dragonSyncState?.[tKey];
+      if (!row) continue;
+      const isActivePhase = row.status === 'SUMMONING' || row.status === 'WAITING_WISH';
+      const notExpired = !row.expires_at || nowMs <= Date.parse(row.expires_at);
+      if (isActivePhase && notExpired) {
+        activeType = tKey;
+        activeRow = row;
+        break;
+      }
+    }
+
+    if (activeRow) {
+      const dLabel = activeType === 'namek'
+        ? 'Rồng Thần Namek (Porunga)'
+        : (activeType === 'super' ? 'Rồng Thần Siêu Cấp' : 'Rồng Thần Trái Đất');
+      const locName = MAPS_CONFIG[activeRow.map_id]?.name || 'Làng Aru';
+      const zoneNum = activeRow.zone_id || 1;
+      const dKey = `${activeType}:${activeRow.summoner_name || ''}:${activeRow.map_id}:${zoneNum}`;
+      const guideText = activeRow.summoner_name === p.name
+        ? `Ngươi đang triệu hồi ${dLabel} tại ${locName} (Khu ${zoneNum})! Hãy chọn điều ước!`
+        : `[${activeRow.summoner_name || 'Chiến binh'}] đang gọi ${dLabel} tại ${locName} (Khu ${zoneNum})!`;
+
+      if (this._lastDragonGuideKey !== dKey) {
+        this._lastDragonGuideKey = dKey;
+        this.showGuideCat(guideText, { duration: 300, kind: 'dragon', sourceKey: dKey });
+      } else if (gc.mode === 'entering' || gc.mode === 'guiding') {
+        gc.text = guideText;
+        gc.kind = 'dragon';
+        gc.ttl = 300;
+      }
+    } else if (this._lastDragonGuideKey) {
+      this._lastDragonGuideKey = null;
+      if (gc.kind === 'dragon' && gc.mode !== 'hidden' && gc.mode !== 'leaving') {
+        this.triggerShenronFarewellGuide('earth');
+      }
+    }
+
+    if (gc.mode === 'hidden') {
+      this.guideCatBubbleRect = null;
+      return;
+    }
+
+    if (gc.mode === 'leaving') {
+      gc.leaveTimer += dt;
+      gc.x += gc.dir * 215 * dt;
+      gc.y += 185 * dt;
+      this.guideCatBubbleRect = null;
+      const { vy } = this.worldToView(gc.x, gc.y);
+      if (vy > this.vh + 60 || gc.leaveTimer > 2.2) {
+        gc.mode = 'hidden';
+      }
+      return;
+    }
+
+    // 2. Đếm ngược thời gian hướng dẫn cốt truyện/mẹo -> Hết hướng dẫn sẽ bay đi chỗ khác!
+    if (gc.kind !== 'dragon') {
+      gc.ttl -= dt;
+      if (gc.ttl <= 0) {
+        this.dismissGuideCat();
+        return;
+      }
+    }
+
+    // 3. Bay lơ lửng theo sau/bên cạnh nhân vật mượt mà
+    const targetX = p.x + p.dir * 42;
+    const targetY = p.y + 54;
+    const dx = targetX - gc.x;
+    const dy = targetY - gc.y;
+    const dist = Math.hypot(dx, dy);
+    const lerp = Math.min(1, dt * 6.0);
+    gc.x += dx * lerp;
+    gc.y += dy * lerp;
+    if (dist > 18) {
+      gc.mode = 'entering';
+      gc.dir = Math.abs(dx) > 4 ? Math.sign(dx) : (gc.x >= p.x ? -1 : 1);
+    } else {
+      gc.mode = 'guiding';
+      gc.dir = gc.x >= p.x ? -1 : 1;
+    }
+  }
+
+  renderGuideCat(ctx) {
+    const gc = this.guideCat;
+    if (!gc || gc.mode === 'hidden') {
+      this.guideCatBubbleRect = null;
+      return;
+    }
+
+    const bob = Math.sin(this.animClock * 7.5) * 4.5;
+    const frame = (Math.floor(this.animClock * 8) % 2) + 1;
+    const catPath = `nhanvat/npc/npc_pet/traidat/${frame}.png`;
+    const drawY = gc.y + bob;
+    this.drawWorldTex(ctx, catPath, gc.x - 16, drawY, 32, 34, gc.dir < 0);
+
+    // Khi đang rời đi ("bay đi chỗ khác") hoặc popup toàn màn hình Rồng Thần đang che thì không vẽ bong bóng trong thế giới
+    if (gc.mode === 'leaving' || !gc.text || this.hud?.shenronActive) {
+      this.guideCatBubbleRect = null;
+      return;
+    }
+
+    const { vx, vy } = this.worldToView(gc.x, drawY + 34);
+    const maxLineW = 205;
+    const fontSize = 10;
+    const lineH = 14;
+    ctx.save();
+    ctx.font = `600 ${fontSize}px 'Signika', 'DragonBoyThuong', -apple-system, sans-serif`;
+    const words = gc.text.split(' ');
+    const lines = [];
+    let cur = '';
+    for (let i = 0; i < words.length; i++) {
+      const cand = cur ? `${cur} ${words[i]}` : words[i];
+      if (ctx.measureText(cand).width > maxLineW && cur) {
+        lines.push(cur);
+        cur = words[i];
+      } else {
+        cur = cand;
+      }
+    }
+    if (cur) lines.push(cur);
+    ctx.restore();
+
+    const maxLines = Math.min(lines.length, 4);
+    const displayLines = lines.slice(0, maxLines);
+    const bw = 224;
+    const bh = 22 + displayLines.length * lineH;
+    const bx = Math.max(12, Math.min(this.vw - bw - 12, vx - bw / 2));
+    const by = Math.max(92, Math.min(this.vh - bh - 56, vy + 8));
+
+    const borderColor = gc.kind === 'dragon' ? '#f59e0b' : '#0ea5e9';
+    const bgColor = gc.kind === 'dragon' ? 'rgba(255, 251, 235, 0.96)' : 'rgba(240, 249, 255, 0.95)';
+    this.hud.fillRectGdx(ctx, bx, by, bw, bh, bgColor, borderColor, 1.8);
+    this.hud.drawText(ctx, gc.kind === 'dragon' ? 'Mèo Puar • Tin Rồng Thần' : 'Mèo Puar • Hướng Dẫn', bx + 8, by + bh - 14, {
+      size: 9.5,
+      color: gc.kind === 'dragon' ? '#b45309' : '#0369a1',
+      stroke: null,
+      strokeWidth: 0
+    });
+    this.hud.drawText(ctx, '✕', bx + bw - 14, by + bh - 14, {
+      size: 9.5,
+      color: '#64748b',
+      stroke: null,
+      strokeWidth: 0
+    });
+
+    for (let i = 0; i < displayLines.length; i++) {
+      this.hud.drawText(ctx, displayLines[i], bx + 8, by + bh - 28 - i * lineH, {
+        size: fontSize,
+        color: '#1e293b',
+        stroke: null,
+        strokeWidth: 0
+      });
+    }
+
+    this.guideCatBubbleRect = { x: bx, y: by, w: bw, h: bh };
+  }
+
   // ==================== BẮT SỰ KIỆN KÉO JOYSTICK, KÉO CAMERA, CHẠM ĐÔI & BÀN PHÍM CHUẨN ThaoTac.java ====================
   clientToVirtual(clientX, clientY) {
     // Ưu tiên tính từ khung hình thực tế của canvas (chính xác 100% kể cả khi xoay ngang, zoom trình duyệt hay fullscreen!)
@@ -4366,6 +4630,7 @@ export class GameEngine {
     this._syncCanvasResolution();
     this._preloadShenronAssets();
     this._syncShenronFromServer();
+    this.showStoryQuestGuide(false, 13);
     this._unsubShenron = subscribeShenronRealtime(
       (dragonRow) => {
         if (dragonRow?.dragon_type) {
