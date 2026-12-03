@@ -282,6 +282,14 @@ export const ITEM_CATALOG = {
   nr_nm_5s: { id: 'nr_nm_5s', name: 'Ngọc Rồng Namek 5 Sao', star: 5, dragonKind: 'namek', slot: 'namek_ball', stackable: false, icon: 'vatpham/vatphamgame/ngocrong/2284.png', gold: 0, gem: 0, desc: 'Ngọc Namek 5★! Tự động bật cờ PK & khóa Capsule.' },
   nr_nm_6s: { id: 'nr_nm_6s', name: 'Ngọc Rồng Namek 6 Sao', star: 6, dragonKind: 'namek', slot: 'namek_ball', stackable: false, icon: 'vatpham/vatphamgame/ngocrong/2285.png', gold: 0, gem: 0, desc: 'Ngọc Namek 6★! Tự động bật cờ PK & khóa Capsule.' },
   nr_nm_7s: { id: 'nr_nm_7s', name: 'Ngọc Rồng Namek 7 Sao', star: 7, dragonKind: 'namek', slot: 'namek_ball', stackable: false, icon: 'vatpham/vatphamgame/ngocrong/2286.png', gold: 0, gem: 0, desc: 'Ngọc Namek 7★! Tự động bật cờ PK & khóa Capsule.' },
+  '372': { ...TORI_ITEM_CATALOG['372'], slot: 'black_dragonball', star: 1, dragonKind: 'super', stackable: true, desc: 'Thu thập đủ 7 viên Ngọc Rồng Sao Đen (1★–7★), bấm viên 1★ để gọi Rồng Thần Siêu Cấp!' },
+  '373': { ...TORI_ITEM_CATALOG['373'], slot: 'black_dragonball', star: 2, dragonKind: 'super', stackable: true, desc: 'Ngọc Rồng 2 Sao Đen (bấm viên 1★ Đen để triệu hồi Rồng Thần Siêu Cấp).' },
+  '374': { ...TORI_ITEM_CATALOG['374'], slot: 'black_dragonball', star: 3, dragonKind: 'super', stackable: true, desc: 'Ngọc Rồng 3 Sao Đen (bấm viên 1★ Đen để triệu hồi Rồng Thần Siêu Cấp).' },
+  '375': { ...TORI_ITEM_CATALOG['375'], slot: 'black_dragonball', star: 4, dragonKind: 'super', stackable: true, desc: 'Ngọc Rồng 4 Sao Đen (bấm viên 1★ Đen để triệu hồi Rồng Thần Siêu Cấp).' },
+  '376': { ...TORI_ITEM_CATALOG['376'], slot: 'black_dragonball', star: 5, dragonKind: 'super', stackable: true, desc: 'Ngọc Rồng 5 Sao Đen (bấm viên 1★ Đen để triệu hồi Rồng Thần Siêu Cấp).' },
+  '377': { ...TORI_ITEM_CATALOG['377'], slot: 'black_dragonball', star: 6, dragonKind: 'super', stackable: true, desc: 'Ngọc Rồng 6 Sao Đen (bấm viên 1★ Đen để triệu hồi Rồng Thần Siêu Cấp).' },
+  '378': { ...TORI_ITEM_CATALOG['378'], slot: 'black_dragonball', star: 7, dragonKind: 'super', stackable: true, desc: 'Ngọc Rồng 7 Sao Đen (bấm viên 1★ Đen để triệu hồi Rồng Thần Siêu Cấp).' },
+  '1015': { ...TORI_ITEM_CATALOG['1015'], slot: 'super_dragonball', star: 0, dragonKind: 'super', stackable: true, desc: 'Ngọc Rồng Siêu Cấp! Bấm Sử Dụng tại bản đồ ngoài trời để triệu hồi Rồng Thần Siêu Cấp.' },
   rada_namek: { id: 'rada_namek', name: 'Rađa Dò Ngọc Namek', slot: 'consumable', action: 'open_namek_radar', stackable: false, icon: 410, gold: 50000, gem: 0, desc: 'Dò tọa độ 7 viên Ngọc Rồng Namek rải rác khắp vũ trụ.' }
 };
 

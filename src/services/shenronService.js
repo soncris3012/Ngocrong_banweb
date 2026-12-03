@@ -7,7 +7,9 @@ import {
   NAMEK_SHENRON_COOLDOWN_SEC,
   NAMEK_SHENRON_TIMEOUT_SEC,
   NAMEK_SPAWN_MAP_IDS,
-  NAMEK_SUMMON_MAP_ID
+  NAMEK_SUMMON_MAP_ID,
+  SUPER_SHENRON_COOLDOWN_SEC,
+  SUPER_SHENRON_TIMEOUT_SEC
 } from '../game/shenronData';
 
 const LOCAL_DRAGON_KEY = 'nro_dragon_state_v1';
@@ -38,14 +40,19 @@ const DEFAULT_NAMEK_BALLS = [
 ];
 
 function readLocalDragons() {
+  const defaults = {
+    earth: { dragon_type: 'earth', status: 'IDLE', summoner_name: null, map_id: null, zone_id: 1, expires_at: null, next_available_at: null },
+    namek: { dragon_type: 'namek', status: 'IDLE', summoner_name: null, map_id: null, zone_id: 1, expires_at: null, next_available_at: null },
+    super: { dragon_type: 'super', status: 'IDLE', summoner_name: null, map_id: null, zone_id: 1, expires_at: null, next_available_at: null }
+  };
   try {
     const raw = localStorage.getItem(LOCAL_DRAGON_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return { ...defaults, ...parsed };
+    }
   } catch {}
-  return {
-    earth: { dragon_type: 'earth', status: 'IDLE', summoner_name: null, map_id: null, zone_id: 1, expires_at: null, next_available_at: null },
-    namek: { dragon_type: 'namek', status: 'IDLE', summoner_name: null, map_id: null, zone_id: 1, expires_at: null, next_available_at: null }
-  };
+  return defaults;
 }
 
 function writeLocalDragons(all) {
@@ -67,11 +74,14 @@ function writeLocalNamekBalls(balls) {
   try { localStorage.setItem(LOCAL_NAMEK_KEY, JSON.stringify(balls)); } catch {}
 }
 
-function normalizeLocalDragonRow(row) {
+function normalizeLocalDragonRow(row, dragonType = row?.dragon_type || 'earth') {
   const now = Date.now();
+  const cdSec = dragonType === 'super'
+    ? SUPER_SHENRON_COOLDOWN_SEC
+    : (dragonType === 'namek' ? NAMEK_SHENRON_COOLDOWN_SEC : EARTH_SHENRON_COOLDOWN_SEC);
   if ((row.status === 'SUMMONING' || row.status === 'WAITING_WISH') && row.expires_at && now > Date.parse(row.expires_at)) {
     row.status = 'COOLDOWN';
-    row.next_available_at = new Date(now + EARTH_SHENRON_COOLDOWN_SEC * 1000).toISOString();
+    row.next_available_at = new Date(now + cdSec * 1000).toISOString();
     row.summoner_name = null;
     row.map_id = null;
   } else if (row.status === 'COOLDOWN' && row.next_available_at && now >= Date.parse(row.next_available_at)) {
@@ -91,7 +101,7 @@ export function formatCountdownSec(sec) {
 
 export async function fetchDragonSnapshot(dragonType = 'earth') {
   const client = getSupabaseClient();
-  if (client && isRemoteSchemaReady()) {
+  if (client && isRemoteSchemaReady() && dragonType !== 'super') {
     try {
       const { data, error } = await client.rpc('get_dragon_state', { p_dragon_type: dragonType });
       if (error) handleRemoteSchemaError(error);
@@ -104,7 +114,7 @@ export async function fetchDragonSnapshot(dragonType = 'earth') {
     } catch {}
   }
   const all = readLocalDragons();
-  const row = normalizeLocalDragonRow(all[dragonType] || { dragon_type: dragonType, status: 'IDLE' });
+  const row = normalizeLocalDragonRow(all[dragonType] || { dragon_type: dragonType, status: 'IDLE' }, dragonType);
   all[dragonType] = row;
   writeLocalDragons(all);
   return { ok: true, state: row, serverNow: new Date().toISOString(), source: 'local' };
@@ -386,6 +396,58 @@ export async function requestNamekDragonWish(playerName, wishId) {
   };
   writeLocalDragons(all);
   return { ok: true };
+}
+
+export async function requestSuperDragonSummon(playerName, mapId, zoneId = 1) {
+  const all = readLocalDragons();
+  const row = normalizeLocalDragonRow(all.super || { dragon_type: 'super', status: 'IDLE' }, 'super');
+  const now = Date.now();
+  if (row.status === 'SUMMONING' || row.status === 'WAITING_WISH') {
+    const rem = Math.max(1, Math.ceil((Date.parse(row.expires_at) - now) / 1000));
+    return { ok: false, code: 'BUSY_ACTIVE', remaining_sec: rem, error: `Chiến binh ${row.summoner_name || 'khác'} đang gọi Rồng Thần Siêu Cấp (${formatCountdownSec(rem)})!` };
+  }
+  if (row.status === 'COOLDOWN' && row.next_available_at && now < Date.parse(row.next_available_at)) {
+    const rem = Math.max(1, Math.ceil((Date.parse(row.next_available_at) - now) / 1000));
+    return { ok: false, code: 'GLOBAL_COOLDOWN', remaining_sec: rem, error: `Rồng Thần Siêu Cấp đang hồi sức! Vui lòng chờ ${formatCountdownSec(rem)} nữa.` };
+  }
+  const startedAt = new Date(now).toISOString();
+  const expiresAt = new Date(now + SUPER_SHENRON_TIMEOUT_SEC * 1000).toISOString();
+  all.super = {
+    dragon_type: 'super',
+    status: 'WAITING_WISH',
+    summoner_name: playerName,
+    map_id: mapId,
+    zone_id: zoneId,
+    started_at: startedAt,
+    expires_at: expiresAt,
+    next_available_at: row.next_available_at || startedAt
+  };
+  writeLocalDragons(all);
+  return { ok: true, state: all.super, source: 'local' };
+}
+
+export async function requestSuperDragonWish(playerName, wishId) {
+  const all = readLocalDragons();
+  const row = normalizeLocalDragonRow(all.super || { dragon_type: 'super', status: 'IDLE' }, 'super');
+  if (row.status !== 'WAITING_WISH') {
+    return { ok: false, code: 'NOT_ACTIVE', error: 'Rồng Thần Siêu Cấp đã hết thời gian hoặc biến mất!' };
+  }
+  if (row.summoner_name !== playerName) {
+    return { ok: false, code: 'NOT_OWNER', error: 'Chỉ người triệu hồi mới có thể chọn điều ước!' };
+  }
+  const now = Date.now();
+  all.super = {
+    dragon_type: 'super',
+    status: 'COOLDOWN',
+    summoner_name: null,
+    map_id: null,
+    zone_id: 1,
+    expires_at: null,
+    next_available_at: new Date(now + SUPER_SHENRON_COOLDOWN_SEC * 1000).toISOString(),
+    last_wish_id: wishId
+  };
+  writeLocalDragons(all);
+  return { ok: true, next_available_at: all.super.next_available_at, source: 'local' };
 }
 
 export function subscribeShenronRealtime(onDragonUpdate, onNamekBallsUpdate) {
