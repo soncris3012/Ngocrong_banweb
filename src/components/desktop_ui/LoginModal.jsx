@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { sound } from '../../game/audio';
-import { verifyVipLogin, createAdminVipCharacter } from '../../game/vipAccounts';
+import { verifyVipLogin } from '../../game/vipAccounts';
 
-export const LoginModal = ({ onLoginSuccess, onClose }) => {
+export const LoginModal = ({ currentServer, onLoginSuccess, onClose }) => {
   const [isRegisterMode, setIsRegisterMode] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -23,7 +23,8 @@ export const LoginModal = ({ onLoginSuccess, onClose }) => {
       return;
     }
 
-    const vipRes = verifyVipLogin(u, p);
+    const serverId = currentServer ?? (localStorage.getItem('nro_server') || 1);
+    const vipRes = verifyVipLogin(u, p, serverId);
     if (vipRes.isVip) {
       if (!vipRes.ok) {
         setNotification(vipRes.error);
@@ -49,19 +50,6 @@ export const LoginModal = ({ onLoginSuccess, onClose }) => {
     onLoginSuccess({
       username: u,
       name: u
-    });
-    onClose();
-  };
-
-  const handleQuickVipLogin = () => {
-    const preset = createAdminVipCharacter();
-    sound.playSuperSaiyan();
-    localStorage.setItem('nro_account_user', 'adminvip');
-    localStorage.setItem('nro_last_character', preset.name);
-    onLoginSuccess({
-      username: 'adminvip',
-      name: preset.name,
-      vipPreset: preset
     });
     onClose();
   };
@@ -219,14 +207,6 @@ export const LoginModal = ({ onLoginSuccess, onClose }) => {
             <div className="flex flex-col items-center gap-1.5 mt-2 text-center">
               <button
                 type="button"
-                onClick={handleQuickVipLogin}
-                className="px-3 py-1.5 rounded-lg bg-amber-600/90 hover:bg-amber-500 text-white font-dragon text-[11px] font-bold shadow border border-yellow-300/70 transition active:scale-95"
-              >
-                ⚡ Vào Nhanh Acc VIP Full Đồ (adminvip / 123456)
-              </button>
-
-              <button
-                type="button"
                 onClick={() => setIsRegisterMode(true)}
                 className="font-dragon text-[#703d15] text-[11px] underline hover:text-[#412108] transition"
               >
@@ -335,12 +315,6 @@ export const LoginModal = ({ onLoginSuccess, onClose }) => {
           </form>
         )}
 
-        {/* Hướng dẫn */}
-        <div className="text-center pb-1">
-          <span className="font-dragon text-[#8c5224] text-[10px]">
-            Hệ thống đăng nhập tự động đồng bộ tài khoản & đám mây Supabase
-          </span>
-        </div>
       </div>
     </div>
   );

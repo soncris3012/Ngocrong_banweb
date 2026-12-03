@@ -7,24 +7,27 @@ export const DATANRO_SERVERS = [
     "code": "Server1",
     "publisher": "TeaMobi",
     "name": "Vũ trụ 1",
+    "planet": 0,
     "expRate": 1,
-    "tag": "Chuẩn gốc"
+    "tag": "Chuẩn gốc • Trái Đất"
   },
   {
     "id": 2,
     "code": "Server2",
     "publisher": "TeaMobi",
     "name": "Vũ trụ 2",
+    "planet": 1,
     "expRate": 1,
-    "tag": "Chuẩn gốc"
+    "tag": "Chuẩn gốc • Xayda"
   },
   {
     "id": 3,
     "code": "Server3",
     "publisher": "TeaMobi",
     "name": "Vũ trụ 3",
+    "planet": 2,
     "expRate": 1,
-    "tag": "Chuẩn gốc"
+    "tag": "Chuẩn gốc • Namếc"
   },
   {
     "id": 4,
@@ -209,6 +212,22 @@ export function getServerConfig(serverId) {
     DATANRO_SERVERS.find((s) => String(s.id) === String(serverId) || s.code === String(serverId)) ||
     DATANRO_SERVERS[0]
   );
+}
+
+// Quy đổi máy chủ về 1 trong 3 cụm hành tinh VIP (0: Trái Đất, 1: Xayda, 2: Namếc)
+export function getServerPlanetId(serverId) {
+  const cfg = getServerConfig(serverId);
+  if (typeof cfg?.planet === 'number' && [0, 1, 2].includes(cfg.planet)) {
+    return cfg.planet;
+  }
+  const s = String(cfg?.id ?? serverId ?? '1');
+  if (s === '2' || s === 'Super2') return 1;
+  if (s === '3' || s === 'Super3') return 2;
+  const num = Number(s);
+  if (Number.isFinite(num) && num >= 1) {
+    return (num - 1) % 3;
+  }
+  return 0;
 }
 
 export const DATANRO_SKILLS_RAW = {
