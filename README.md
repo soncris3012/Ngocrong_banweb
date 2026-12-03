@@ -1,118 +1,64 @@
-# 🐉 NGỌC RỒNG ONLINE (NRO) - PHIÊN BẢN WEB (REACTJS + SUPABASE)
+# Ngoc Rong Online Web (React + HTML5 Canvas + Supabase)
 
-> **Dự án chuyển đổi mã nguồn NRO Offline (`KhanhNguyen9872/Nro-Offline_src`) thành Web Game chất lượng cao, viết bằng ReactJS, lưu trữ cơ sở dữ liệu trên Supabase Cloud Database và đã deploy trực tiếp lên Vercel.**
+> Phiên bản web mô phỏng gameplay **Ngọc Rồng Online / Chú Bé Rồng** xây dựng bằng **React 18**, **Vite**, **HTML5 Canvas 2D Engine (60 FPS)**, đồng bộ dữ liệu qua **Supabase PostgreSQL / Realtime** và triển khai liên tục trên **Vercel**.
 
-🌐 **Chơi Trực Tiếp Trên Web (Live Game):** [https://ngocrong-banweb.vercel.app](https://ngocrong-banweb.vercel.app)  
-📦 **Kho Mã Nguồn GitHub:** [https://github.com/soncris3012/Ngocrong_banweb](https://github.com/soncris3012/Ngocrong_banweb)
+- **Live Demo:** https://ngocrong-banweb.vercel.app
+- **Repository:** https://github.com/soncris3012/Ngocrong_banweb
 
 ![Dragon Ball Web Banner](public/200.webp)
 
 ---
 
-## 🌟 1. Giới Thiệu Dự Án
+## 1. Tính năng nổi bật
 
-Dự án **Ngocrong_banweb** chuyển thể hoàn chỉnh phong cách và cơ chế của tựa game tuổi thơ huyền thoại **Chú Bé Rồng / Ngọc Rồng Online (TeaMobi)** sang nền tảng web hiện đại:
-- **Frontend Game:** Được viết bằng **ReactJS (Vite)** kết hợp **HTML5 Canvas 2D Engine 60 FPS**.
-- **Không cần cài đặt:** Chơi trực tiếp trên mọi trình duyệt web (Chrome, Safari, Edge, Firefox) cả trên máy tính (PC) lẫn điện thoại di động (Mobile / Tablet cảm ứng).
-- **Cơ sở dữ liệu đám mây:** Tích hợp **Supabase (PostgreSQL)** lưu trữ dữ liệu nhân vật, sức mạnh, tiềm năng, hành trang và bảng xếp hạng realtime.
-- **Hạ tầng triển khai:** Tối ưu hóa 100% để deploy trực tiếp lên **Vercel** chỉ với 1 click hoặc lệnh terminal.
+- **3 Chủng tộc & Cụm máy chủ:**
+  - **Trái Đất** (`Vũ trụ 1`), **Xayda** (`Vũ trụ 2`), **Namếc** (`Vũ trụ 3`) cùng hệ thống máy chủ mở rộng trong `ServerSelectModal`.
+  - 27 kỹ năng chia theo 3 hành tinh (Cấp 1–9), biến hình, hợp thể Porata và hệ thống **Đệ Tử** đi cùng hỗ trợ chiến đấu & mặc **Cải Trang**.
+- **Hệ thống Bản đồ & Cốt truyện:**
+  - Mạng lưới **48 bản đồ** đa tầng địa hình (Nhà Gôhan, Làng Aru, Đảo Kame, Tháp Karin, Thần Điện, Làng Mori, Đảo Guru, Làng Kakarot, Thế Giới Tương Lai, Hành Tinh Cold, Hành Tinh Ngục Tù...).
+  - Chuỗi **13 nhiệm vụ cốt truyện** theo từng giai đoạn kèm nhân vật **Mèo Xanh Bay (Puar)** xuất hiện hướng dẫn nhiệm vụ, báo vị trí gọi Rồng Thần toàn server và tự động bay đi khi hoàn tất.
+- **Hệ thống Rồng Thần & Rương Đồ:**
+  - **Rồng Thần Trái Đất (1★–7★):** kiểm tra điều kiện bản đồ ngoài trời, khóa giao dịch toàn server (atomic lock `IDLE -> SUMMONING -> WAITING_WISH -> COOLDOWN` 30 phút), bầu trời tối đen & sấm chớp, cùng 6 điều ước cân bằng chỉ số.
+  - **Rồng Thần Namek (Porunga):** 7 viên ngọc phân bổ trên bản đồ, Rađa dò ngọc, hào quang nhận diện & bật cờ PK khi mang ngọc, triệu hồi tại Làng Mori.
+  - **Rồng Thần Siêu Cấp & Sao Đen:** hỗ trợ Ngọc Rồng Siêu Cấp (`#1015`) & bộ 7 Sao Đen (`#372–#378`) với các điều ước cấp cao.
+  - **Rương Đồ phân trang (25 ô/trang):** hỗ trợ lưu trữ trang bị Tân Thủ, Thần Linh, Hủy Diệt, Thiên Sứ, Cải Trang, Phụ Kiện, Sao Pha Lê và Ngọc Rồng.
 
 ---
 
-## 🎮 2. Tính Năng & Gameplay Nổi Bật
+## 2. Phím điều khiển
 
-### 🌌 3 Hành Tinh Khởi Đầu
-1. **Trái Đất (Son Goku):** Cân bằng giữa máu và nội lực. Kỹ năng biểu tượng: **Kamehameha** & Quả Cầu Kênh Khi.
-2. **Namếc (Piccolo):** Lượng máu dồi dào, khả năng tái sinh và hồi phục thể lực nhanh. Kỹ năng: **Masenko (Makankosappo)** & Trị Thương.
-3. **Xayda (Vegeta):** Sức tấn công và chí mạng cực mạnh. Kỹ năng: **Galick Gun** & Gồng nộ Super Saiyan.
-
-### 🕹️ Phím Điều Khiển (Keyboard & Mobile Touch)
-| Phím Bấm | Chức Năng |
+| Phím | Chức năng |
 | :--- | :--- |
-| **A / D** hoặc **◀ / ▶** | Di chuyển sang trái / phải |
-| **W** hoặc **▲** / **Space** | Nhảy lên hoặc Giữ để Bay lượn trên không |
-| **S** hoặc **▼** | Cúi người / Hạ cánh nhanh |
-| **J** | Đấm liên hoàn combo cận chiến |
-| **K** | Bắn chưởng năng lượng xuyên màn hình (**Kamehameha / Masenko / Galick Gun**) |
-| **L** | **Tụ KI / Gồng Năng Lượng:** Hào quang Super Saiyan rực sáng nạp đầy thanh KI |
-| **H** | **Ăn Đậu Thần Karin:** Phục hồi ngay lập tức 100% HP và KI |
-| **E** | Tương tác trò chuyện với NPC / Bước qua cổng dịch chuyển bản đồ |
-| **Mobile D-Pad** | Hệ thống nút ảo cảm ứng mượt mà trên điện thoại |
-
-### 🗺️ Hệ Thống Bản Đồ (Maps) & Cổng Dịch Chuyển
-- **Map 0 - Làng Aru:** Nơi xuất phát của các tân thủ, có **Quy Lão Kame**, **Bà Hạt Mít**, **Cây Đậu Thần Karin**, và các **Mộc Nhân** để tập luyện nắm đấm.
-- **Map 1 - Đảo Kame:** Đảo biển xanh mát, nhà Kame House, **Thương nhân Santa**, quái vật **Khủng Long Con** và **Cua Bọc Thép**.
-- **Map 2 - Rừng Nấm Huyền Bí:** Địa bàn của **Trưởng lão Guru**, quái bay **Thằn Lằn Bay**, và trùm **Khủng Long Mẹ Bạo Chúa**.
-
-### 🌿 Cây Đậu Thần Karin
-- Cây đậu thần tại Làng Aru tự động sinh trưởng và kết hạt đậu định kỳ.
-- Người chơi có thể đến gần cây và bấm **[E]** hoặc click nút hái để nạp đầy túi đậu thần (tối đa 20 hạt).
-
-### 📜 Hệ Thống Nhiệm Vụ (Quests)
-- Chuỗi nhiệm vụ tân thủ: Đấm ngã Mộc Nhân ➜ Thu hoạch Đậu Thần ➜ Thám hiểm Đảo Kame ➜ Tiêu diệt Khủng Long Mẹ.
-- Hoàn thành nhiệm vụ nhận được lượng lớn **Sức Mạnh**, **Tiềm Năng**, **Vàng** và **Ngọc Xanh**.
-
-### 🥋 Cửa Hàng & Hành Trang (Shop & Inventory)
-- Mua sắm trang phục truyền thống: Áo Kame, Quần võ thuật, Găng tay sắt, Giày thần tốc, Rada cấp 1-5, Thỏi vàng hoàng gia.
-- Bảng nâng cấp tiềm năng tại **Quy Lão Kame**: Tự do tăng Max HP, Max KI, Sức đánh (ATK), Giáp (DEF), và Tỷ lệ Chí mạng (% CRIT).
+| `A / D` hoặc `◀ / ▶` | Di chuyển trái / phải |
+| `W` / `▲` / giữ bay | Nhảy và bay trên không |
+| `S` / `▼` | Hạ cánh nhanh |
+| `Space` hoặc `J` | Tấn công / dùng chiêu đang chọn |
+| `1` – `5` | Dùng nhanh kỹ năng trên thanh skill |
+| `L` hoặc `G` | Gồng KI hồi phục năng lượng |
+| `H` hoặc `6` | Ăn Đậu Thần |
+| `E` | Tương tác NPC / qua cửa gần nhất |
+| `M` / `B` / `C` | Mở / đóng cửa sổ Nhân Vật & Hành Trang |
 
 ---
 
-## 🗄️ 3. Cấu Hình Cơ Sở Dữ Liệu Supabase
-
-Dự án cung cấp sẵn file schema chuẩn PostgreSQL chuyển đổi từ `mad.sql`:
-📁 **`supabase/schema.sql`**
-
-### Cách thiết lập Supabase:
-1. Đăng ký/đăng nhập tài khoản miễn phí tại [Supabase.com](https://supabase.com).
-2. Tạo một Project mới (ví dụ: `ngocrong-online`).
-3. Mở mục **SQL Editor** trên thanh menu bên trái ➜ Nhấn **New Query**.
-4. Mở file `supabase/schema.sql` trong dự án này, copy toàn bộ nội dung và dán vào SQL Editor ➜ Nhấn **RUN**.
-5. Vào **Project Settings ➜ API**, copy **Project URL** và **Anon Public Key**.
-6. Trong game, nhấn vào icon **Database (Supabase)** trên góc phải ➜ Dán URL & Key ➜ Nhấn **Lưu & Kết Nối**!
-
-> *Lưu ý: Nếu chưa cấu hình Supabase, game vẫn chạy hoàn toàn mượt mà và lưu tiến trình người chơi cục bộ vào LocalStorage.*
-
----
-
-## 🚀 4. Hướng Dẫn Deploy Lên Vercel
-
-Dự án đã có sẵn cấu hình `vercel.json` tối ưu cho Vite + React:
-
-### Cách 1: Deploy qua Vercel CLI (Nhanh nhất)
-```bash
-# Đăng nhập Vercel (nếu chưa)
-vercel login
-
-# Deploy lên môi trường Production
-vercel --prod
-```
-
-### Cách 2: Deploy qua Vercel Dashboard & GitHub
-1. Đẩy code lên GitHub repository `Ngocrong_banweb`.
-2. Truy cập [Vercel Dashboard](https://vercel.com/dashboard) ➜ Nhấn **Add New Project**.
-3. Chọn repo `Ngocrong_banweb` từ tài khoản GitHub của bạn.
-4. Framework Preset chọn: **Vite**.
-5. Nhấn **Deploy** ➜ Vercel sẽ tự động build và cấp tên miền `https://ngocrong-banweb.vercel.app`!
-
----
-
-## 💻 5. Chạy Local Trong Môi Trường Phát Triển
+## 3. Cài đặt & Chạy Local
 
 ```bash
-# 1. Cài đặt các thư viện cần thiết
+# 1. Cài đặt dependencies
 npm install
 
-# 2. Khởi chạy dev server
+# 2. Chạy dev server (Vite)
 npm run dev
+# Mở trình duyệt tại http://localhost:5173
 
-# 3. Mở trình duyệt tại:
-http://localhost:3000
+# 3. Build bản production
+npm run build
 ```
 
 ---
 
-## 🏆 6. Tác Quyền & Đóng Góp
-- **Gốc mã nguồn tham khảo:** [KhanhNguyen9872/Nro-Offline_src](https://github.com/KhanhNguyen9872/Nro-Offline_src)
-- **Tác quyền game gốc:** TeaMobi & Akira Toriyama (Dragon Ball).
-- **Chuyển thể Web Game:** `Ngocrong_banweb` by soncris3012.
+## 4. Cấu hình Supabase & Vercel
+
+- Schema & migration nằm trong thư mục `supabase/` (`schema.sql` và `supabase/migrations/20261130_shenron_system.sql`).
+- Có thể cấu hình biến môi trường `VITE_SUPABASE_URL` và `VITE_SUPABASE_ANON_KEY`; nếu chưa cấu hình máy chủ riêng, game vẫn vận hành ổn định với lớp fallback `localStorage`.
+- Đã cấu hình sẵn `vercel.json` cho static SPA routing trên Vercel và GitHub Actions (`.github/workflows/ci.yml`) để kiểm tra `npm run build` tự động trên mỗi Pull Request vào `main`.
