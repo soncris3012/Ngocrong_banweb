@@ -94,6 +94,9 @@ export const GAME_CORE_PRELOAD_PATHS = [
   'nhanvat/traidat/avatar/Goku_base/avt.png',
   'nhanvat/traidat/avatar/Goku_base/daudung.png',
   'nhanvat/traidat/avatar/Goku_base/dauchay.png',
+  ...['Krillin_base', 'Yamcha_base'].flatMap(name =>
+    ['avt', 'daudung', 'dauchay'].map(part => `nhanvat/traidat/avatar/${name}/${part}.png`)),
+  ...['thanthu', 'thanban', 'thangong', 'changong'].map(part => `nhanvat/traidat/do/set_cam/${part}.png`),
   'nhanvat/traidat/do/set_cam/thandung.png',
   'nhanvat/traidat/do/set_cam/thannhay.png',
   'nhanvat/traidat/do/set_cam/thanroi.png',
@@ -109,7 +112,6 @@ export const GAME_CORE_PRELOAD_PATHS = [
   'nhanvat/traidat/do/set_cam/chanchay (1).png',
   'nhanvat/traidat/do/set_cam/chanchay (2).png',
   'nhanvat/traidat/do/set_cam/chanchay (3).png',
-  'nhanvat/traidat/do/set_cam/chanchay (4).png',
   'nhanvat/traidat/do/set_cam/chanchay (5).png',
   'nhanvat/traidat/do/set_base/thandung.png',
   'nhanvat/traidat/do/set_base/chandung.png',
@@ -319,7 +321,7 @@ export class AssetLoader {
   // Tải và decode 1 hình ảnh thật sự lên bộ nhớ GPU (async decode)
   async loadSingle(relPath) {
     if (!relPath) return null;
-    if (this.readyRawCache.has(relPath)) {
+    if (this.readyRawCache.get(relPath)) {
       return this.readyRawCache.get(relPath);
     }
 
@@ -362,6 +364,7 @@ export class AssetLoader {
       };
 
       const markLoaded = () => {
+        if (this.cache.get(url) !== img) return;
         this.status.set(url, 'ok');
         this.readyRawCache.set(relPath, img);
         finishWait(img);
@@ -378,6 +381,7 @@ export class AssetLoader {
       };
 
       img.onerror = () => {
+        if (this.cache.get(url) !== img) return;
         this.status.set(url, 'err');
         finishWait(null);
       };

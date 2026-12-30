@@ -187,9 +187,7 @@ export function App() {
         if (data) {
           const homeMap = PLANET_DEFS[data.planet || 0]?.homeMapId || 0;
           const validMap = typeof data.mapId === 'number' && data.mapId >= 0 && data.mapId < MAPS_CONFIG.length ? data.mapId : homeMap;
-          const validY = data.y && data.y >= 100 && data.y <= 350 ? data.y : 175;
-          const validX = data.x && data.x >= 40 ? data.x : 260;
-          const normalized = { ...data, mapId: validMap, x: validX, y: validY };
+          const normalized = { ...data, mapId: validMap };
           setSavedCharacter(normalized);
           setPlayerState((prev) => ({ ...prev, ...normalized }));
         } else {

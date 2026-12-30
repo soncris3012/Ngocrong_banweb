@@ -3,6 +3,7 @@
 // 100% Texture thật từ /assets/ — KHÔNG vẽ hình học MS-Paint giả!
 
 import { assets } from './assetLoader';
+import { selectionHead, partAnchors, starterFrame, waypointSigns, savedPosition } from './worldVisuals.js';
 import { sound } from './audio';
 import {
   VIRTUAL_W,
@@ -112,6 +113,7 @@ export class GameEngine {
     this._targetW = this.virtualW;
     this._targetH = this.virtualH;
     this._skyGradCache = new Map();
+    this._worldNames = [];
     this._syncCanvasResolution();
 
     this.running = false;
@@ -132,12 +134,7 @@ export class GameEngine {
         : planetDef.homeMapId);
     const mapDef = MAPS_CONFIG[startMapId];
 
-    let startX = Number(initialPlayer.x) || mapDef.defaultSpawn.x;
-    let startY = Number(initialPlayer.y);
-    if (!startY || startY > 380 || startY < 80) {
-      startX = mapDef.defaultSpawn.x;
-      startY = mapDef.defaultSpawn.y;
-    }
+    const { x: startX, y: startY } = savedPosition(mapDef, initialPlayer);
 
     // Chuẩn hóa kỹ năng khởi đầu chuẩn 100% Ngọc Rồng Online:
     // Tân thủ mới vào game (chưa bái sư Minh Sư ở NV 3) CHỈ mở khóa duy nhất Chiêu 1 (Đấm cơ bản Cấp 1) ở Ô số 1, các ô 2..5 để trống (-1)!
@@ -165,7 +162,7 @@ export class GameEngine {
       vx: 0,
       vy: 0,
       dir: 1,
-      onGround: true,
+      onGround: getToriTouchY(this._resolveToriMap(mapDef), startX, startY) === startY,
       isFlying: false,
       isCharging: false,
       attackAnimTimer: 0,
@@ -1062,11 +1059,11 @@ export class GameEngine {
     const toriMap = this._resolveToriMap(mapCfg);
 
     if (toriMap) {
-      if (toriMap.tiles && toriMap.tileID) {
+      if (toriMap.tiles && toriMap.tileID && toriMap.tileID !== 13) {
         const seenTiles = new Set();
         for (let i = 0; i < toriMap.tiles.length; i++) {
           const tv = toriMap.tiles[i];
-          if (tv > 0 && tv !== 39 && !seenTiles.has(tv)) {
+          if (tv > 0 && !(toriMap.tileID === 1 && tv === 39) && !seenTiles.has(tv)) {
             seenTiles.add(tv);
             paths.add(`tile/${toriMap.tileID}_${tv}.png`);
           }
@@ -1080,6 +1077,9 @@ export class GameEngine {
       }
     }
 
+    if (mapCfg.id === 0 || toriMap?.id === 21) {
+      for (let i = 1; i <= 4; i++) paths.add(`hieuung/hieuungmap/lua${i}.png`);
+    }
     const bgDef = this._getBgDefinition(mapCfg, toriMap);
     if (bgDef.sun) paths.add(bgDef.sun.path);
     for (let i = 0; i < bgDef.layers.length; i++) paths.add(bgDef.layers[i].path);
@@ -1145,7 +1145,7 @@ export class GameEngine {
     this.player.vx = 0;
     this.player.vy = 0;
     this.player.isFlying = false;
-    this.player.onGround = true;
+    this.player.onGround = this.player.y === gTop;
     this.player.moveTargetX = null;
     this.player.moveTargetY = null;
     this.pendingInteractNpc = null;
@@ -1168,13 +1168,7 @@ export class GameEngine {
       }
     }
 
-    // Màn hình đen ManHinhSplash ("Xin chờ..." + Ngọc Rồng 5 Sao xoay) giữ cho tới khi tải xong texture map mới!
-    this.mapTransitionMinWait = 0.45;
-    this.mapTransitionMaxWait = 1.6;
-    this.mapTransitionTimer = this.mapTransitionMaxWait;
-    this._mapPreloadDone = false;
-    const seq = ++this._mapPreloadSeq;
-    this.mapTransitionLabel = mapCfg.name;
+    this._preloadMap(mapCfg, 0.45);
 
     if (withPodLanding) {
       this.spaceshipAnim = {
@@ -1188,13 +1182,6 @@ export class GameEngine {
       this.spaceshipAnim = null;
     }
 
-    const batch = this._collectMapAssetPaths(mapCfg);
-    assets.preloadBatch(batch).catch(() => {}).finally(() => {
-      if (this._mapPreloadSeq === seq) {
-        this._mapPreloadDone = true;
-      }
-    });
-
     this.loadMapEntities(targetMapId, false);
     this.updateCamera(1);
     sound.playJump();
@@ -1204,6 +1191,17 @@ export class GameEngine {
     }
   }
 
+  _preloadMap(mapCfg, minWait = 0) {
+    const seq = ++this._mapPreloadSeq;
+    this.mapTransitionLabel = mapCfg.name;
+    this.mapTransitionMinWait = minWait;
+    this.mapTransitionTimer = this.mapTransitionMaxWait = 2.5;
+    this._mapPreloadDone = false;
+    assets.preloadBatch(this._collectMapAssetPaths(mapCfg)).catch(() => {}).finally(() => {
+      if (this._mapPreloadSeq === seq) this._mapPreloadDone = true;
+    });
+  }
+
   loadMapEntities(mapId, preloadExtra = true) {
     const mapCfg = MAPS_CONFIG[mapId] || MAPS_CONFIG[0];
     this.selectedTarget = null;
@@ -1211,10 +1209,7 @@ export class GameEngine {
     this.projectiles = [];
     this.skillEffects = [];
 
-    if (preloadExtra) {
-      const batch = this._collectMapAssetPaths(mapCfg);
-      assets.preloadBatch(batch).catch(() => {});
-    }
+    if (preloadExtra) this._preloadMap(mapCfg);
 
     this.npcs = (mapCfg.npcs || []).map((n) => {
       const cueY = typeof n.y === 'number' ? n.y + 12 : null;
@@ -1259,7 +1254,7 @@ export class GameEngine {
         minX: m.minX,
         maxX: m.maxX,
         dir: idx % 2 === 0 ? -1 : 1,
-        speed: tpl.speed || 48,
+        speed: tpl.speed ?? 48,
         maxHp: tpl.hp,
         hp: tpl.hp,
         attack: tpl.attack,
@@ -2126,7 +2121,7 @@ export class GameEngine {
           d.isMoving = true;
         }
       }
-      if (p.isFlying && Math.abs(p.y - d.y) > 8) {
+      if (p.isFlying) {
         d.isFlying = true;
         d.y += (p.y - d.y) * Math.min(1, dt * 6.5);
       } else {
@@ -2356,7 +2351,7 @@ export class GameEngine {
     const usableH = Math.max(240, (cfg.height || 480) - 24);
     const zx = mapW < this.vw ? (this.vw / mapW) : 1;
     const zy = usableH < this.vh ? (this.vh / usableH) : 1;
-    return Math.min(1.88, Math.max(1.42, zx, zy));
+    return Math.max(1.42, zx, zy);
   }
 
   updateCamera(dt) {
@@ -2394,7 +2389,7 @@ export class GameEngine {
       this.hud.virtualH = this.virtualH;
     }
     this._syncCanvasResolution();
-    this.worldZoom = this.getWorldZoom();
+    this.updateCamera(1);
   }
 
   get vw() {
@@ -2465,8 +2460,7 @@ export class GameEngine {
     return grad;
   }
 
-  drawWorldTex(ctx, relPath, wx, wy, ww, wh, flipX = false) {
-    const img = assets.tex(relPath);
+  drawWorldTex(ctx, relPath, wx, wy, ww, wh, flipX = false, img = assets.tex(relPath)) {
     if (!img) return;
     const z = this.worldZoom || 1;
     const { vx, vy } = this.worldToView(wx, wy);
@@ -2563,6 +2557,7 @@ export class GameEngine {
     this.renderGroundDropsAndMarkers(ctx);
 
     // 4. NPC CHUẨN MODULAR / CÂY ĐẬU THẦN / RƯƠNG ĐỒ / TÀU VŨ TRỤ
+    this._worldNames.length = 0;
     this.renderNpcs(ctx);
 
     // 5. QUÁI VẬT & BOSS DÙNG 100% SPRITE THẬT
@@ -2589,9 +2584,11 @@ export class GameEngine {
 
     // 8. LỚP TIỀN CẢNH BẢN ĐỒ
     this.renderMapForegroundLayer(ctx, mapCfg);
+    const signs = waypointSigns(this, mapCfg);
+    this._drawWorldNames(ctx, signs);
 
     // 9. BẢNG TÊN LỐI CHUYỂN MAP CHUẨN ManHinhNhaGohan / ManHinhLangAru
-    this.renderWaypointSigns(ctx, mapCfg);
+    this.renderWaypointSigns(ctx, mapCfg, signs);
 
     // 10. GIAO DIỆN HUD TRONG GAME CHUẨN VEHUD.JAVA
     this.hud.render(ctx);
@@ -3023,8 +3020,13 @@ export class GameEngine {
         };
         const sentinels = BORDER_SENTINEL_TILES[tileID] || [];
         const isEdgeCell = (tx, ty) => tx === 0 || tx === tmw - 1 || ty === tmh - 1;
-        const isOpaqueSentinel = (val, tx, ty) => val === 39 || (isEdgeCell(tx, ty) && sentinels.includes(val));
+        const isOpaqueSentinel = (val, tx, ty) => (tileID === 1 && val === 39) || (isEdgeCell(tx, ty) && sentinels.includes(val));
 
+        // Round shared edges once in backing-store pixels, including fractional DPR.
+        const sx = this._targetW / this.vw;
+        const sy = this._targetH / this.vh;
+        const edgeX = tx => Math.round((tx * 24 - camLeft) * z * sx) / sx;
+        const edgeY = ty => Math.round((this.vh - (mapH - ty * 24 - camBot) * z) * sy) / sy;
         const prevSmooth = ctx.imageSmoothingEnabled;
         ctx.imageSmoothingEnabled = false;
         for (let ty = 0; ty < tmh; ty++) {
@@ -3033,9 +3035,8 @@ export class GameEngine {
           const vy = (wy - camBot) * z;
           if (vy + 24 * z < -48 || vy > this.vh + 48) continue;
 
-          const py0 = Math.floor(this.vh - vy - 24 * z);
-          const py1 = Math.ceil(this.vh - vy);
-          const ph = Math.max(1, py1 - py0);
+          const py0 = edgeY(ty);
+          const ph = edgeY(ty + 1) - py0;
 
           for (let tx = minTileX; tx <= maxTileX; tx++) {
             let tVal = toriMap.tiles[rowIdx + tx];
@@ -3045,15 +3046,13 @@ export class GameEngine {
               const neighbor = toriMap.tiles[srcTy * tmw + srcTx];
               tVal = (neighbor > 0 && !isOpaqueSentinel(neighbor, srcTx, srcTy)) ? neighbor : 0;
             }
-            if (tVal <= 0 || tVal === 39) continue;
+            if (tVal <= 0) continue;
 
             const tileImg = assets.tex(`tile/${tileID}_${tVal}.png`);
             if (!tileImg || tileImg.naturalWidth <= 0) continue;
 
-            const wx = tx * 24;
-            const px0 = Math.floor((wx - camLeft) * z);
-            const px1 = Math.ceil((wx + 24 - camLeft) * z);
-            const pw = Math.max(1, px1 - px0);
+            const px0 = edgeX(tx);
+            const pw = edgeX(tx + 1) - px0;
             ctx.drawImage(tileImg, px0, py0, pw, ph);
           }
         }
@@ -3123,14 +3122,14 @@ export class GameEngine {
   }
 
   // ==================== BẢNG TÊN QUA MAP CHUẨN 100% ManHinhNhaGohan & ManHinhLangAru ====================
-  renderWaypointSigns(ctx, mapCfg) {
-    const p = this.player;
+  renderWaypointSigns(ctx, mapCfg, signs) {
     for (let i = 0; i < mapCfg.waypoints.length; i++) {
       const wp = mapCfg.waypoints[i];
 
       // Vệt sáng trắng xanh sát mặt đất ở rìa lối đi chuẩn Ngọc Rồng Online Teamobi
       if (typeof wp.groundGlowX === 'number') {
-        const gTop = this.getGroundTopAt(wp.groundGlowX, mapCfg);
+        const gTop = this.getGroundTopAt(wp.groundGlowX, mapCfg, this.player.y);
+        if (gTop < 0) continue;
         const gv = this.worldToView(wp.groundGlowX, gTop);
         if (gv.vx > -60 && gv.vx < this.vw + 60) {
           const pulse = 0.55 + Math.sin(this.animClock * 5) * 0.2;
@@ -3140,21 +3139,11 @@ export class GameEngine {
           ctx.restore();
         }
       }
+    }
 
-      // CHỈ hiện bảng tên khu vực khi nhân vật đứng trong vùng cửa / mép map
-      const inRange = p.x >= wp.showRangeX[0] && p.x <= wp.showRangeX[1];
-      if (!inRange) continue;
-
-      const sr = wp.signRect;
-      const { vx, vy } = this.worldToView(sr.x, sr.y);
-      const signW = Math.max(96, Math.round(wp.label.length * 7.6 + 22));
-      const signH = 26;
-      const rawCenterX = vx + (sr.w || 120) / 2;
-      const signX = Math.max(8, Math.min(this.vw - signW - 8, Math.round(rawCenterX - signW / 2)));
-      if (signX + signW < -20 || signX > this.vw + 20) continue;
-
-      this.hud.fillRectGdx(ctx, signX, vy, signW, signH, 'rgba(0, 0, 0, 0.56)', null);
-      this.hud.drawText(ctx, wp.label, signX + signW / 2, vy + 18, {
+    for (const { wp, x, y, w, h } of signs) {
+      this.hud.fillRectGdx(ctx, x, y, w, h, 'rgba(0, 0, 0, 0.56)', null);
+      this.hud.drawText(ctx, wp.label, x + w / 2, y + 17, {
         size: 12.5,
         color: '#ffffff',
         stroke: '#3f3f46',
@@ -3165,6 +3154,32 @@ export class GameEngine {
   }
 
   // ==================== VẼ NPC CHUẨN MODULAR ====================
+  // Lay out labels after the foreground so foliage and nearby actors cannot
+  // cover them. Keep the player nearest their head when sharing an NPC's X.
+  _drawWorldNames(ctx, signs) {
+    const occupied = signs.slice();
+    for (const label of this._worldNames) {
+      const { text, color, size, marker } = label;
+      if (!text) continue;
+      const w = Math.max(38, text.length * size * 0.64 + 8);
+      const x = Math.max(3, Math.min(this.vw - w - 3, label.vx - w / 2));
+      const h = marker ? 46 : 17;
+      let y = Math.round(label.vy) - 4;
+      if (label.vx < -w / 2 || label.vx > this.vw + w / 2 || y < 0 || y > this.vh) continue;
+      for (let i = 0; i < occupied.length; i++) {
+        const hit = occupied.find(b => x < b.x + b.w && x + w > b.x && y < b.y + b.h && y + h > b.y);
+        if (!hit) break;
+        y = hit.y + hit.h + 2;
+      }
+      y = Math.min(y, this.vh - h);
+      occupied.push({ x, y, w, h });
+      this.hud.drawText(ctx, text, x + w / 2, y + 4, { size, color, align: 'center' });
+      if (marker) {
+        this.hud.drawTex(ctx, marker, x + w / 2 - 10, y + 18 + Math.sin(this.animClock * 6) * 3, 20, 24);
+      }
+    }
+  }
+
   renderNpcs(ctx) {
     const mapCfg = MAPS_CONFIG[this.currentMapId] || MAPS_CONFIG[0];
     const z = this.worldZoom || 1;
@@ -3277,7 +3292,6 @@ export class GameEngine {
       }
 
       const { vx, vy } = this.worldToView(npc.x, headTopY);
-      this.hud.drawText(ctx, npc.name, vx, vy, { size: 11, color: '#fde047', align: 'center' });
 
       // Hiển thị dấu chấm hỏi nhiệm vụ ngay trên NPC cần tương tác của bước hiện tại!
       const isNpcQuestTarget = curStep && (
@@ -3285,13 +3299,9 @@ export class GameEngine {
         (curStep.type === 'talk_elder' && ['ong_gohan', 'ong_paragus', 'ong_moori'].includes(npc.id)) ||
         (curStep.type === 'talk_master' && ['quy_lao_kame', 'vua_vegeta', 'truong_lao_guru'].includes(npc.id))
       );
-      if (isNpcQuestTarget) {
-        this.hud.drawTex(ctx, 'hud/giaodientrong/dauhoicham.png', vx - 9, vy + 14 + Math.sin(this.animClock * 6) * 3, 18, 24);
-      }
-
-      if (this.selectedTarget === npc) {
-        this.hud.drawTex(ctx, 'hud/giaodientrong/clicknpc.png', vx - 10, vy + 14 + Math.sin(this.animClock * 8) * 3, 20, 20);
-      }
+      const marker = this.selectedTarget === npc ? 'hud/giaodientrong/clicknpc.png'
+        : isNpcQuestTarget ? 'hud/giaodientrong/dauhoicham.png' : null;
+      this._worldNames.push({ text: npc.name, vx, vy, marker, size: 11, color: '#fde047' });
     }
   }
 
@@ -3413,10 +3423,9 @@ export class GameEngine {
       this.hud.fillRectGdx(ctx, vx - barW / 2 + 1, headY + 1, (barW - 2) * hpRatio, barH - 2, m.isBoss ? '#f59e0b' : '#ef4444', null);
 
       if (m.isBoss || m.renderType === 'dummy' || this.selectedTarget === m) {
-        this.hud.drawText(ctx, m.name, vx, headY + barH + 5, {
+        this._worldNames.push({ text: m.name, vx, vy: headY + barH + 5,
           size: m.isBoss ? 11 : 10,
-          color: m.isBoss ? '#fca5a5' : '#ffffff',
-          align: 'center'
+          color: m.isBoss ? '#fca5a5' : '#ffffff'
         });
       }
 
@@ -3471,11 +3480,7 @@ export class GameEngine {
       const avts = ['Goku_base', 'Krillin_base', 'Yamcha_base'];
       return `nhanvat/traidat/avatar/${avts[charIdx] || 'Goku_base'}/avt.png`;
     }
-    if (planetIdx === 1) {
-      const avts = ['Cađíc_base', 'Rađíc_base', 'Kakalot_base'];
-      return `nhanvat/xayda/avatar/${avts[charIdx] || 'Cađíc_base'}/avt.png`;
-    }
-    return `hud/giaodienngoai/namek/dau_namek_${(charIdx % 3) + 1}.png`;
+    return selectionHead(planetIdx, charIdx);
   }
 
   getPlayerAvatarPath() {
@@ -3508,7 +3513,7 @@ export class GameEngine {
     } = cfg;
 
     const flipX = dir < 0;
-    const dirSign = dir >= 0 ? 1 : -1;
+    const dirSign = flipX ? -1 : 1;
     const vis = caitrangVis || (caitrangKey ? { mode: 'modular', key: caitrangKey } : null);
 
     // 1. Hỗ trợ Cải Trang hóa BOSS / NPC nguyên khối (Fide Vàng #629, Mabư, Xên, Cooler...)
@@ -3543,8 +3548,19 @@ export class GameEngine {
       : (s === 'set_base' ? 'set_base' : 'set_cam');
     const safeAoSet = headNum?.suit || (vis?.mode === 'icon_head' ? 'set_huy_diet' : resolveCloth(aoSet));
     const safeQuanSet = headNum?.suit || (vis?.mode === 'icon_head' ? 'set_huy_diet' : resolveCloth(quanSet));
-    const aoBase = `nhanvat/${pFolder}/do/${safeAoSet}/`;
-    const quanBase = `nhanvat/${pFolder}/do/${safeQuanSet}/`;
+    // The shared action set has complete attack/charge frames. Xayda's
+    // "bay" files duplicate the idle pose with incompatible joint coordinates.
+    const clothBase = set => `nhanvat/${set === 'set_cam' ? 'traidat' : pFolder}/do/${set}/`;
+    const aoBase = clothBase(safeAoSet);
+    const quanBase = clothBase(safeQuanSet);
+    const starter = !effCaitrangKey && vis?.mode !== 'icon_head';
+    const idlePiece = (set, part, base) => {
+      if (starter && (set === 'set_namek' || set === 'set_xayda')) {
+        const key = set.slice(4);
+        return `hud/giaodienngoai/${key}/${part}${key}.png`;
+      }
+      return base + part + 'dung.png';
+    };
 
     let dauPath = '';
     let thanPath = '';
@@ -3630,18 +3646,12 @@ export class GameEngine {
         const av = avts[charIdx % 3] || 'Goku_base';
         dauPath = `nhanvat/traidat/avatar/${av}/${state === 'DI_CHUYEN' ? 'dauchay.png' : 'daudung.png'}`;
         fallbackDau = `nhanvat/traidat/avatar/${av}/daudung.png`;
-      } else if (planetIdx === 1) {
-        const avts = ['Cađíc_base', 'Rađíc_base', 'Kakalot_base'];
-        const av = avts[charIdx % 3] || 'Cađíc_base';
-        dauPath = `nhanvat/xayda/avatar/${av}/${state === 'DI_CHUYEN' ? 'dauchay.png' : 'daudung.png'}`;
-        fallbackDau = `nhanvat/xayda/avatar/${av}/daudung.png`;
       } else {
-        dauPath = `nhanvat/namek/avatar/namek_base/${state === 'DI_CHUYEN' ? 'dauchay.png' : 'daudung.png'}`;
-        fallbackDau = 'nhanvat/namek/avatar/namek_base/daudung.png';
+        dauPath = fallbackDau = selectionHead(planetIdx, charIdx);
       }
 
-      fallbackChan = `${quanBase}chandung.png`;
-      fallbackThan = `${aoBase}thandung.png`;
+      fallbackChan = idlePiece(quanSet, 'chan', quanBase);
+      fallbackThan = idlePiece(aoSet, 'than', aoBase);
 
       if (attackTimer > 0) {
         const atkFrames = safeAoSet === 'set_huy_diet'
@@ -3664,53 +3674,67 @@ export class GameEngine {
         thanPath = `${aoBase}thanroi.png`;
         chanPath = `${quanBase}chanroi.png`;
       } else if (state === 'BAY') {
-        thanPath = assets.tex(`${aoBase}thanbay.png`) ? `${aoBase}thanbay.png` : `${aoBase}thannhay.png`;
-        chanPath = `${quanBase}chanbay.png`;
+        thanPath = `${aoBase}thannhay.png`;
+        chanPath = `${quanBase}chanbay${pFolder === 'xayda' && safeQuanSet !== 'set_cam' ? '1' : ''}.png`;
       } else if (state === 'GONG') {
         thanPath = assets.tex(`${aoBase}thangong.png`) ? `${aoBase}thangong.png` : (assets.tex(`${aoBase}thanthu.png`) ? `${aoBase}thanthu.png` : fallbackThan);
         chanPath = assets.tex(`${quanBase}changong.png`) ? `${quanBase}changong.png` : fallbackChan;
       } else {
-        if (!headNum && vis?.mode !== 'icon_head' && planetIdx === 2 && aoSet === 'set_base' && quanSet === 'set_base') {
-          thanPath = 'hud/giaodienngoai/namek/thannamek.png';
-          chanPath = 'hud/giaodienngoai/namek/channamek.png';
-        } else {
-          thanPath = fallbackThan;
-          chanPath = fallbackChan;
-        }
+        thanPath = fallbackThan;
+        chanPath = fallbackChan;
+      }
+      // The fourth orange running frame is cropped through both boots.
+      if (safeQuanSet === 'set_cam' && chanPath.endsWith('chanchay (4).png')) {
+        chanPath = quanBase + 'chanchay (2).png';
       }
     }
 
     const defaultChan = 'nhanvat/traidat/do/set_cam/chandung.png';
     const defaultThan = 'nhanvat/traidat/do/set_cam/thandung.png';
-    const defaultDau = planetIdx === 1
-      ? 'nhanvat/xayda/avatar/Cađíc_base/daudung.png'
-      : (planetIdx === 2 ? 'nhanvat/namek/avatar/namek_base/daudung.png' : 'nhanvat/traidat/avatar/Goku_base/daudung.png');
+    const defaultDau = selectionHead(planetIdx, charIdx);
 
-    const actualChanPath = assets.tex(chanPath) ? chanPath : (assets.tex(fallbackChan) ? fallbackChan : defaultChan);
-    const actualThanPath = assets.tex(thanPath) ? thanPath : (assets.tex(fallbackThan) ? fallbackThan : defaultThan);
-    const actualDauPath = assets.tex(dauPath) ? dauPath : (assets.tex(fallbackDau) ? fallbackDau : defaultDau);
+    // Switch poses atomically so a late torso cannot be combined with running
+    // legs or the head of a different costume.
+    let actualChanPath = chanPath, actualThanPath = thanPath, actualDauPath = dauPath;
+    const ready = (legs, body, head) => {
+      const c = assets.tex(legs), t = assets.tex(body), d = assets.tex(head);
+      return c && t && d;
+    };
+    let usingDefault = false;
+    if (!ready(chanPath, thanPath, dauPath)) {
+      if (ready(fallbackChan, fallbackThan, fallbackDau)) {
+        actualChanPath = fallbackChan;
+        actualThanPath = fallbackThan;
+        actualDauPath = fallbackDau;
+      } else {
+        usingDefault = true;
+        actualChanPath = defaultChan;
+        actualThanPath = defaultThan;
+        actualDauPath = defaultDau;
+      }
+    }
 
     const chanImg = assets.tex(actualChanPath);
     const thanImg = assets.tex(actualThanPath);
     const dauImg = assets.tex(actualDauPath);
     if (!chanImg || !thanImg || !dauImg) return 68;
 
-    const effScale = scale * (effCaitrangKey && CAITRANG_SCALE_MULT[effCaitrangKey] ? CAITRANG_SCALE_MULT[effCaitrangKey] : 1);
+    const effScale = scale * (!usingDefault && effCaitrangKey && CAITRANG_SCALE_MULT[effCaitrangKey] ? CAITRANG_SCALE_MULT[effCaitrangKey] : 1);
     const cw = chanImg.naturalWidth * effScale;
     const ch = chanImg.naturalHeight * effScale;
     const tw = thanImg.naturalWidth * effScale;
     const th = thanImg.naturalHeight * effScale;
     const isIconHead = vis?.mode === 'icon_head' && actualDauPath === vis.iconPath;
-    const hMult = effCaitrangKey && HEAD_SCALE_MULT[effCaitrangKey] ? HEAD_SCALE_MULT[effCaitrangKey] : 1;
+    const hMult = !usingDefault && effCaitrangKey && HEAD_SCALE_MULT[effCaitrangKey] ? HEAD_SCALE_MULT[effCaitrangKey] : 1;
     const headScale = isIconHead ? Math.min(effScale * 1.65, 28 / Math.max(1, dauImg.naturalWidth)) : effScale * hMult;
     const dw = dauImg.naturalWidth * headScale;
     const dh = dauImg.naturalHeight * headScale;
 
-    const cAnc = MODULAR_PART_ANCHORS[actualChanPath] || [chanImg.naturalWidth, chanImg.naturalHeight, chanImg.naturalWidth / 2, chanImg.naturalHeight * 0.88, 0];
-    const tAnc = MODULAR_PART_ANCHORS[actualThanPath] || [thanImg.naturalWidth, thanImg.naturalHeight, thanImg.naturalWidth / 2, 2, thanImg.naturalWidth / 2, thanImg.naturalHeight * 0.85];
+    const cAnc = partAnchors[actualChanPath] || MODULAR_PART_ANCHORS[actualChanPath] || [chanImg.naturalWidth, chanImg.naturalHeight, chanImg.naturalWidth / 2, chanImg.naturalHeight * 0.88, 0];
+    const tAnc = partAnchors[actualThanPath] || MODULAR_PART_ANCHORS[actualThanPath] || [thanImg.naturalWidth, thanImg.naturalHeight, thanImg.naturalWidth / 2, 2, thanImg.naturalWidth / 2, thanImg.naturalHeight * 0.85];
     const dAnc = isIconHead
       ? [dauImg.naturalWidth, dauImg.naturalHeight, dauImg.naturalWidth / 2, 2]
-      : (MODULAR_PART_ANCHORS[actualDauPath] || [dauImg.naturalWidth, dauImg.naturalHeight, dauImg.naturalWidth / 2, 2]);
+      : (partAnchors[actualDauPath] || MODULAR_PART_ANCHORS[actualDauPath] || [dauImg.naturalWidth, dauImg.naturalHeight, dauImg.naturalWidth / 2, 2]);
 
     const scaleRatio = effScale / 0.5;
     const bob = state === 'DUNG_YEN'
@@ -3733,9 +3757,10 @@ export class GameEngine {
     const thanX = alignX(pelvisX, tw, tAnc[2], effScale);
     const dauX = alignX(neckX, dw, dAnc[2], headScale);
 
-    this.drawWorldTex(ctx, actualChanPath, chanX, chanBottomY, cw, ch, flipX);
-    this.drawWorldTex(ctx, actualThanPath, thanX, thanBottomY, tw, th, flipX);
-    this.drawWorldTex(ctx, actualDauPath, dauX, dauBottomY, dw, dh, flipX);
+    const variant = (path, img, set) => starter && path.includes('/do/set_cam/') ? starterFrame(img, set) : img;
+    this.drawWorldTex(ctx, actualChanPath, chanX, chanBottomY, cw, ch, flipX, variant(actualChanPath, chanImg, quanSet));
+    this.drawWorldTex(ctx, actualThanPath, thanX, thanBottomY, tw, th, flipX, variant(actualThanPath, thanImg, aoSet));
+    this.drawWorldTex(ctx, actualDauPath, dauX, dauBottomY, dw, dh, flipX, dauImg);
 
     return Math.max((dauBottomY - wy) + dh, (thanBottomY - wy) + th) + 6;
   }
@@ -3842,8 +3867,9 @@ export class GameEngine {
 
     // 7. Tên nhân vật, Cờ PK Ngọc Namek & Bong bóng Chat trên đầu
     const headTop = vy + topH * z;
-    this.hud.drawText(ctx, p.isFused ? `[Hợp Thể] ${p.name}` : p.name, vx, headTop, {
-      size: 11, color: carryingNamek ? '#fde047' : '#86efac', align: 'center'
+    this._worldNames.unshift({
+      text: p.isFused ? `[Hợp Thể] ${p.name}` : p.name,
+      vx, vy: headTop, size: 11, color: carryingNamek ? '#fde047' : '#86efac'
     });
     if (carryingNamek) {
       this.hud.drawText(ctx, '🚩 PK • NGỌC RỒNG NAMEK', vx, headTop + 14, {
@@ -3897,8 +3923,8 @@ export class GameEngine {
       runFrame: Math.floor(this.animClock * 11) % 5,
       planetIdx: d.planet,
       charIdx: 1,
-      aoSet: 'set_cam',
-      quanSet: 'set_cam',
+      aoSet: ['set_cam', 'set_xayda', 'set_namek'][d.planet],
+      quanSet: ['set_cam', 'set_xayda', 'set_namek'][d.planet],
       caitrangKey: detuCtVis?.mode === 'modular' ? detuCtVis.key : null,
       caitrangVis: detuCtVis,
       attackTimer: d.attackAnimTimer || 0,
@@ -3906,7 +3932,7 @@ export class GameEngine {
       scale: 0.27
     });
     const { vx, vy } = this.worldToView(d.x, d.y);
-    this.hud.drawText(ctx, d.name, vx, vy + topH * z, { size: 10, color: '#67e8f9', align: 'center' });
+    this._worldNames.push({ text: d.name, vx, vy: vy + topH * z, size: 10, color: '#67e8f9' });
   }
 
   // ==================== VẬT PHẨM RƠI, CHƯỞNG KHÍ & HIỆU ỨNG ====================
@@ -4355,11 +4381,8 @@ export class GameEngine {
     const mapCfg = MAPS_CONFIG[this.currentMapId] || MAPS_CONFIG[0];
 
     // 1. Click vào bảng tên Waypoint khi đang đứng gần cửa / rìa map
-    for (let wp of mapCfg.waypoints) {
-      const inRange = this.player.x >= wp.showRangeX[0] && this.player.x <= wp.showRangeX[1];
-      if (!inRange) continue;
-      const sr = wp.signRect;
-      if (wx >= sr.x && wx <= sr.x + sr.w && wy >= sr.y && wy <= sr.y + sr.h) {
+    for (const { wp, x, y, w, h } of waypointSigns(this, mapCfg)) {
+      if (gx >= x && gx <= x + w && gy >= y && gy <= y + h) {
         if (wp.kind === 'door') {
           if (wp.doorRangeX && (this.player.x < wp.doorRangeX[0] || this.player.x > wp.doorRangeX[1])) {
             this.player.moveTargetX = (wp.doorRangeX[0] + wp.doorRangeX[1]) / 2;
